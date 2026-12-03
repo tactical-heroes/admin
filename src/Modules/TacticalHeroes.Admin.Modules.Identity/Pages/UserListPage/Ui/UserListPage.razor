@@ -62,7 +62,7 @@
                 @context.Item.Email
             </CellTemplate>
         </PropertyColumn>
-        <TemplateColumn T="UserListItem" Title="Статус" Sortable="false">
+        <PropertyColumn T="UserListItem" TProperty="string" Property="item => item.Status" Title="Статус">
             <CellTemplate>
                 <MudChip T="string"
                          Size="Size.Small"
@@ -71,7 +71,7 @@
                     @context.Item.StatusDisplayName
                 </MudChip>
             </CellTemplate>
-        </TemplateColumn>
+        </PropertyColumn>
         <PropertyColumn T="UserListItem" TProperty="bool" Property="item => item.IsConfirmed" Title="Подтверждение">
             <CellTemplate>
                 <MudIcon Icon="@(context.Item.IsConfirmed

@@ -176,32 +176,37 @@ public sealed class UserListPageTests : BunitContext
         });
     }
 
-    [Fact(DisplayName = "Sorting should update URL and reload when clicked and restored by navigation")]
-    public void Sorting_Should_UpdateUrlAndReload_When_ClickedAndRestoredByNavigation()
+    [Theory(DisplayName = "Sorting should update URL and reload when clicked and restored by navigation")]
+    [InlineData("Email", "Email", "email")]
+    [InlineData("Статус", "Status", "status")]
+    public void Sorting_Should_UpdateUrlAndReload_When_ClickedAndRestoredByNavigation(
+        string columnTitle,
+        string field,
+        string queryField)
     {
         var navigation = Services.GetRequiredService<NavigationManager>();
-        string original = IdentityRoutes.Users + "?email=admin%40example.test&page=2&pageSize=25&sort=Email%3Aasc";
+        string original = IdentityRoutes.Users + $"?email=admin%40example.test&page=2&pageSize=25&sort={field}%3Aasc";
         navigation.NavigateTo(original);
         var component = Render<UserListPageComponent>();
         component.WaitForAssertion(() => _handler.Requests.Count.ShouldBe(1));
 
-        component.FindAll(".sortable-column-header").Single(header => header.TextContent.Trim() == "Email").Click();
+        component.FindAll(".sortable-column-header").Single(header => header.TextContent.Trim() == columnTitle).Click();
 
         component.WaitForAssertion(() =>
         {
             _handler.Requests.Count.ShouldBe(2);
             var query = HttpUtility.ParseQueryString(_handler.Requests[^1].Query);
-            query["Fields"].ShouldBe("email:desc");
+            query["Fields"].ShouldBe($"{queryField}:desc");
             query["Email"].ShouldBe("admin@example.test");
             query["pageNumber"].ShouldBe("1");
             query["pageSize"].ShouldBe("25");
-            HttpUtility.ParseQueryString(new Uri(navigation.Uri).Query)["sort"].ShouldBe("-email");
+            HttpUtility.ParseQueryString(new Uri(navigation.Uri).Query)["sort"].ShouldBe($"-{queryField}");
         });
         navigation.NavigateTo(original);
         component.WaitForAssertion(() =>
         {
             _handler.Requests.Count.ShouldBe(3);
-            HttpUtility.ParseQueryString(_handler.Requests[^1].Query)["Fields"].ShouldBe("Email:asc");
+            HttpUtility.ParseQueryString(_handler.Requests[^1].Query)["Fields"].ShouldBe($"{field}:asc");
             component.Find(".mud-direction-asc").ShouldNotBeNull();
         });
         component.FindAll("button").Single(button => button.TextContent.Trim() == "Сбросить сортировку").Click();
