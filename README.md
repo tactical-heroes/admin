@@ -47,7 +47,7 @@ this origin's `/oauth/callback` and `/oauth/logout-callback` in the API client.
 
 - `src/TacticalHeroes.Admin/` - ASP.NET Core host and same-origin YARP gateway.
 - `src/TacticalHeroes.Admin.Client/` - Interactive Auto application shell, routing, layouts, and module composition.
-- `src/Modules/` - module RCL projects: Identity for account and access management, Compendium for game content administration.
+- `src/Modules/` - module RCL projects: Identity for accounts and access, Compendium for game content, and FileManager for files and folders.
 - `src/TacticalHeroes.Admin.Api/` - generated Kiota client and shared API transport primitives.
 - `src/TacticalHeroes.Admin.Shared/` - reusable presentation primitives without domain dependencies.
 - `tests/` - module component, API unit, shared component, and architecture tests.
