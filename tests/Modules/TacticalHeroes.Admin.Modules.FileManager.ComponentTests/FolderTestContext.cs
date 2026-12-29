@@ -113,7 +113,7 @@ public abstract class FolderTestContext : BunitContext
             return Empty ? Page([]) : Page([folder, new { id = ParentId, name = "Papers", allowedFileType = "Personal" }]);
         }
 
-        private HttpResponseMessage Page(object[] items) =>
+        private static HttpResponseMessage Page(object[] items) =>
             Json(new { items, pageNumber = 1, pageSize = 10, totalCount = items.Length, totalPages = 1 });
 
         private static HttpResponseMessage Json(object value, HttpStatusCode status = HttpStatusCode.OK) =>
