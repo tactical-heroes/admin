@@ -47,7 +47,7 @@ this origin's `/oauth/callback` and `/oauth/logout-callback` in the API client.
 
 - `src/TacticalHeroes.Admin/` - ASP.NET Core host and same-origin YARP gateway.
 - `src/TacticalHeroes.Admin.Client/` - Interactive Auto application shell, routing, layouts, and module composition.
-- `src/Modules/` - module RCL projects: Identity for accounts and access, Compendium for game content, and FileManager for files and folders.
+- `src/Modules/` - module RCL projects: Identity for account and access management, Compendium for game content administration.
 - `src/TacticalHeroes.Admin.Api/` - generated Kiota client and shared API transport primitives.
 - `src/TacticalHeroes.Admin.Shared/` - reusable presentation primitives without domain dependencies.
 - `tests/` - module component, API unit, shared component, and architecture tests.
@@ -90,14 +90,6 @@ contracts with route templates and typed URL builders; components do not own
 raw internal route strings. Kiota client code is generated from
 `openapi/tactical-heroes.json` into the API project's intermediate output during
 the build and is not committed to the repository.
-
-The pinned contract combines the development API's `identity-v1`, `compendium-v1`
-and `file-manager-v1` documents under `/openapi/`. For the two multipart file
-creation endpoints, keep the form fields in a single object schema. Kiota 1.34.1
-generates an incompatible request body for the API's equivalent per-field
-`allOf` schemas. Keep the binary `application/octet-stream` response for
-`DownloadFile` so the client requests file content. The development document
-currently omits the response body for this endpoint.
 
 Users support multiple roles and permission matrices. UI visibility follows
 permissions; the API enforces access independently. Apply the API's
