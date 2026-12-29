@@ -34,6 +34,6 @@ public sealed class FolderBrowserApi(TacticalHeroesApiClient client)
             return Result.Failure<FolderContents>(Error.NotFound("Папка не найдена или недоступна."));
         }
 
-        return result.Map(FolderBrowserMapper.ToPage);
+        return result.Bind(FolderBrowserMapper.ToPage);
     }
 }

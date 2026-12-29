@@ -21,14 +21,17 @@ internal static partial class FolderBrowserMapper
     private static partial PaginationResult<FolderItem> ToContents(
         PaginationResultOfFolderContentItemResponse response);
 
-    [MapProperty(
-        nameof(GetFolderContentsResponse.Breadcrumbs),
-        nameof(FolderContents.Breadcrumbs),
-        SuppressNullMismatchDiagnostic = true)]
-    [MapProperty(
-        nameof(GetFolderContentsResponse.Contents),
-        nameof(FolderContents.Contents),
-        Use = nameof(ToContents),
-        SuppressNullMismatchDiagnostic = true)]
-    public static partial FolderContents ToPage(GetFolderContentsResponse response);
+    public static Result<FolderContents> ToPage(GetFolderContentsResponse response)
+    {
+        if (response.Breadcrumbs is null || response.Contents?.Items is null)
+        {
+            return Result.Failure<FolderContents>(Error.Unexpected("API вернул неполные данные папки."));
+        }
+
+        return Result.Success(new FolderContents
+        {
+            Breadcrumbs = [.. response.Breadcrumbs.Select(ToBreadcrumb)],
+            Contents = ToContents(response.Contents),
+        });
+    }
 }

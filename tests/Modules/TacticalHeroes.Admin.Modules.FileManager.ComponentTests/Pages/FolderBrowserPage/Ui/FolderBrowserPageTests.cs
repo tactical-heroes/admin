@@ -116,6 +116,25 @@ public sealed class FolderBrowserPageTests : BunitContext
         _handler.Requests.ShouldBeEmpty();
     }
 
+    [Theory(DisplayName = "Render should report incomplete data when required folder fields are missing")]
+    [InlineData("""{"breadcrumbs":[]}""")]
+    [InlineData("""{"contents":{"items":[]}}""")]
+    [InlineData("""{"breadcrumbs":[],"contents":{}}""")]
+    public void Render_Should_ReportIncompleteData_When_RequiredFolderFieldsAreMissing(string json)
+    {
+        _handler.IncompleteResponse = json;
+        Services.GetRequiredService<NavigationManager>().NavigateTo($"/files?folderId={Current}");
+
+        var component = Render<BrowserPage>();
+
+        component.WaitForAssertion(() =>
+        {
+            component.Markup.ShouldContain("API вернул неполные данные папки.");
+            component.Markup.ShouldNotContain("Папка пуста");
+            component.Find("nav a").GetAttribute("href").ShouldBe("/files");
+        });
+    }
+
     [Fact(DisplayName = "Render should restore contents and breadcrumbs when failed request is retried")]
     public void Render_Should_RestoreContentsAndBreadcrumbs_When_FailedRequestIsRetried()
     {
@@ -155,6 +174,7 @@ public sealed class FolderBrowserPageTests : BunitContext
     {
         public List<Uri> Requests { get; } = [];
         public bool Fail { get; set; }
+        public string? IncompleteResponse { get; set; }
         public long Size { get; set; }
 
         protected override Task<HttpResponseMessage> SendAsync(
@@ -164,6 +184,14 @@ public sealed class FolderBrowserPageTests : BunitContext
             request.Method.ShouldBe(HttpMethod.Get);
             request.RequestUri!.AbsolutePath.ShouldBe("/api/v1/folders/contents");
             Requests.Add(request.RequestUri);
+            if (IncompleteResponse is not null)
+            {
+                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+                {
+                    Content = new StringContent(IncompleteResponse, System.Text.Encoding.UTF8, "application/json"),
+                });
+            }
+
             if (Fail)
             {
                 return Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotFound)
