@@ -5,7 +5,7 @@ namespace TacticalHeroes.Admin.Modules.Identity.ComponentTests.Pages.LoginPage.U
 
 public sealed class LoginFormTests : AuthenticationComponentTestContext
 {
-    [Fact(DisplayName = "Render should navigate directly to the server challenge when no return URL is supplied")]
+    [Fact(DisplayName = "Render should navigate directly to the server challenge when no return url is supplied")]
     public void Render_Should_NavigateDirectlyToTheServerChallenge_When_NoReturnUrlIsSupplied()
     {
         var component = Render<LoginForm>();
