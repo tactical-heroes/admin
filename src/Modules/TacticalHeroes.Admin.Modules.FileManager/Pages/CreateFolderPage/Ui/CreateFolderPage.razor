@@ -1,10 +1,12 @@
-@inherits MudCreateFormComponentBase<FolderFormModel, FolderFormModelValidator>
+@inherits MudCreateFormComponentBase<CreateFolderFormModel, CreateFolderFormModelValidator>
 @attribute [Route(FileManagerRoutes.CreateFolder)]
 @attribute [Authorize(Policy = FileManagerAdminModule.CreateFolders)]
 @attribute [StreamRendering]
 
 @using TacticalHeroes.Admin.Modules.FileManager.Entities.Folders.Model
 @using TacticalHeroes.Admin.Modules.FileManager.Entities.Folders.Ui
+@using TacticalHeroes.Admin.Modules.FileManager.Entities.Owners.Ui
+@using TacticalHeroes.Admin.Modules.FileManager.Pages.CreateFolderPage.Model
 
 <PageTitle>Новая папка · @(Branding.GameName)</PageTitle>
 
@@ -19,8 +21,65 @@
          Model="Model"
          Validation="@Validator.ValidateValue"
          @bind-IsValid="IsValid">
-    <EditSection Title="Основные данные">
-        <FolderFields Model="Model" Access="Access" Errors="Errors" Disabled="IsSaving" />
+    <EditSection Title="Данные папки">
+        <MudGrid Spacing="3">
+            <MudItem xs="12" md="6">
+                <MudTextField T="string"
+                              @bind-Value="Model.Name"
+                              For="@(() => Model.Name)"
+                              Label="Название папки"
+                              Variant="Variant.Outlined"
+                              Error="@Errors.HasError(nameof(CreateFolderFormModel.Name))"
+                              ErrorText="@Errors.GetError(nameof(CreateFolderFormModel.Name))"
+                              MaxLength="255"
+                              Disabled="IsSaving" />
+            </MudItem>
+            <MudItem xs="12" md="6">
+                <MudSelect T="string"
+                           Value="@Model.AllowedFileType"
+                           ValueChanged="ChangeType"
+                           For="@(() => Model.AllowedFileType)"
+                           Label="Тип файлов"
+                           Variant="Variant.Outlined"
+                           Error="@Errors.HasError(nameof(CreateFolderFormModel.AllowedFileType))"
+                           ErrorText="@Errors.GetError(nameof(CreateFolderFormModel.AllowedFileType))"
+                           Disabled="@(IsSaving || !Access.CanCreatePersonal || !Access.CanCreateAvatars)">
+                    @if (Access.CanCreatePersonal || Model.AllowedFileType == FolderTypes.Personal)
+                    {
+                        <MudSelectItem Value="@FolderTypes.Personal">Личные файлы</MudSelectItem>
+                    }
+                    @if (Access.CanCreateAvatars || Model.AllowedFileType == FolderTypes.Avatar)
+                    {
+                        <MudSelectItem Value="@FolderTypes.Avatar">Аватары</MudSelectItem>
+                    }
+                </MudSelect>
+            </MudItem>
+            @if (Model.AllowedFileType == FolderTypes.Personal)
+            {
+                <MudItem xs="12" md="6">
+                    <OwnerSelect Value="Model.UserId"
+                                 ValueChanged="ChangeOwner"
+                                 For="@(() => Model.UserId)"
+                                 CanSearch="Access.ReadUsers"
+                                 CurrentUserId="Access.CurrentUserId"
+                                 Error="@Errors.HasError(nameof(CreateFolderFormModel.UserId))"
+                                 ErrorText="@Errors.GetError(nameof(CreateFolderFormModel.UserId))"
+                                 Disabled="@(IsSaving || !Access.CanCreateForOthers)" />
+                </MudItem>
+            }
+            <MudItem xs="12" md="6">
+                <FolderSelect @key="(Model, Model.AllowedFileType, Model.UserId)"
+                              @bind-Value="Model.ParentId"
+                              @bind-SelectedName="Model.ParentName"
+                              For="@(() => Model.ParentId)"
+                              AllowedFileType="@Model.AllowedFileType"
+                              UserId="Model.UserId"
+                              Error="@Errors.HasError(nameof(CreateFolderFormModel.ParentId))"
+                              ErrorText="@Errors.GetError(nameof(CreateFolderFormModel.ParentId))"
+                              Disabled="@(IsSaving || !Access.CanRead(Model.AllowedFileType, Model.UserId) ||
+                                  (Model.AllowedFileType == FolderTypes.Personal && !Model.UserId.HasValue))" />
+            </MudItem>
+        </MudGrid>
     </EditSection>
 
     <EditFormActions CancelHref="@FileManagerRoutes.Folders"

@@ -36,6 +36,7 @@ public sealed class FolderListPageTests : FolderTestContext
         var component = Render<FolderList>();
 
         component.WaitForAssertion(() => component.Markup.ShouldContain("Letters"));
+        Handler.Requests.Single().AbsolutePath.ShouldBe("/api/v1/folders");
         var query = HttpUtility.ParseQueryString(Handler.Requests.Single().Query);
         query["pageNumber"].ShouldBe("2");
         query["pageSize"].ShouldBe("25");
@@ -44,6 +45,20 @@ public sealed class FolderListPageTests : FolderTestContext
         query["userId"].ShouldBe(UserId.ToString());
         component.Find("a.entity-link").GetAttribute("href").ShouldBe(FileManagerRoutes.Folder(ParentId));
         component.Find("a[href='/folders/new']").ShouldNotBeNull();
+    }
+
+    [Fact(DisplayName = "Render should use the owner identifier when filtering another user")]
+    public void Render_Should_UseOwnerIdentifier_When_FilteringAnotherUser()
+    {
+        Navigation.NavigateTo($"/folders?allowedFileType=Personal&userId={OwnerId}");
+
+        var component = Render<FolderList>();
+
+        component.WaitForAssertion(() => component.Markup.ShouldContain("Letters"));
+        component.FindComponent<MudTextField<Guid?>>().Find("input").GetAttribute("value").ShouldBe(OwnerId.ToString());
+        var request = Handler.Requests.Single();
+        request.AbsolutePath.ShouldBe("/api/v1/folders");
+        HttpUtility.ParseQueryString(request.Query)["userId"].ShouldBe(OwnerId.ToString());
     }
 
     [Fact(DisplayName = "ApplySearch should trim search and reset page when filter changes")]

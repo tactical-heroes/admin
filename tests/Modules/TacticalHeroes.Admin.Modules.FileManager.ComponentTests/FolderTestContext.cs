@@ -11,7 +11,6 @@ using MudBlazor;
 using MudBlazor.Services;
 
 using TacticalHeroes.Admin.Api.DependencyInjection;
-using TacticalHeroes.Admin.Modules.FileManager.Entities.Folders.Model;
 
 namespace TacticalHeroes.Admin.Modules.FileManager.ComponentTests;
 
@@ -47,8 +46,8 @@ public abstract class FolderTestContext : BunitContext
         Popovers = Render<MudPopoverProvider>();
     }
 
-    protected static MudAutocomplete<FolderOption> ParentPicker(IRenderedComponent<IComponent> component) =>
-        component.FindComponents<MudAutocomplete<FolderOption>>()
+    protected static MudAutocomplete<Guid?> ParentPicker(IRenderedComponent<IComponent> component) =>
+        component.FindComponents<MudAutocomplete<Guid?>>()
             .Single(field => field.Instance.Label == "Родительская папка").Instance;
 
     protected void Grant(params string[] permissions)
@@ -97,12 +96,6 @@ public abstract class FolderTestContext : BunitContext
             }
 
             var folder = new { id = FolderId, name = "Letters", allowedFileType = "Personal", parentId = ParentId, parentName = "Papers" };
-            var owner = new { id = OwnerId, email = "reader@example.test" };
-            if (uri.AbsolutePath == "/api/v1/users/" + OwnerId)
-            {
-                return Json(owner);
-            }
-
             if (uri.AbsolutePath == "/api/v1/folders/" + FolderId)
             {
                 return Json(new { folder.id, folder.name, folder.allowedFileType, folder.parentId, folder.parentName, userId = OwnerId });
@@ -110,7 +103,7 @@ public abstract class FolderTestContext : BunitContext
 
             if (uri.AbsolutePath == "/api/v1/users")
             {
-                return Page([owner]);
+                return Page([new { id = OwnerId, email = "reader@example.test" }]);
             }
 
             uri.AbsolutePath.ShouldBe("/api/v1/folders");

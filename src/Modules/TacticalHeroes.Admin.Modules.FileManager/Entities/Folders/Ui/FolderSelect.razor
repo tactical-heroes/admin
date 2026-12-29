@@ -1,0 +1,40 @@
+@inherits CancelableComponentBase
+
+<MudAutocomplete @ref="_autocomplete"
+                 T="Guid?"
+                 Value="Value"
+                 ValueChanged="SetValueAsync"
+                 For="For"
+                 Label="Родительская папка"
+                 ToStringFunc="GetName"
+                 SearchFunc="SearchAsync"
+                 Variant="Variant.Outlined"
+                 Strict="false"
+                 Clearable="true"
+                 ResetValueOnEmptyText="true"
+                 ShowProgressIndicator="true"
+                 MaxItems="PageSize"
+                 MaxLength="255"
+                 Error="Error"
+                 ErrorText="@ErrorText"
+                 Disabled="Disabled">
+    <BeforeItemsTemplate>
+        @if (TotalPages > 1)
+        {
+            <MudPagination Count="TotalPages" Selected="PageNumber" Size="Size.Small"
+                           SelectedChanged="ChangePageAsync" />
+        }
+    </BeforeItemsTemplate>
+    <NoItemsTemplate>
+        @if (TotalPages > 1)
+        {
+            <MudPagination Count="TotalPages" Selected="PageNumber" Size="Size.Small"
+                           SelectedChanged="ChangePageAsync" />
+        }
+        <MudText Class="px-4 py-2">На этой странице нет подходящих папок</MudText>
+    </NoItemsTemplate>
+</MudAutocomplete>
+@if (SearchError is not null)
+{
+    <MudAlert Severity="Severity.Warning">@SearchError</MudAlert>
+}

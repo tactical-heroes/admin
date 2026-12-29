@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using MudBlazor;
 
 using TacticalHeroes.Admin.Modules.FileManager.Entities.Folders.Api;
+using TacticalHeroes.Admin.Modules.FileManager.Entities.Owners.Api;
 using TacticalHeroes.Admin.Modules.FileManager.Pages.CreateFolderPage.Api;
 using TacticalHeroes.Admin.Modules.FileManager.Pages.FolderListPage.Api;
 using TacticalHeroes.Admin.Modules.FileManager.Pages.UpdateFolderPage.Api;
@@ -45,7 +46,8 @@ public static class FileManagerAdminModule
         services.AddScoped<FolderListApi>();
         services.AddScoped<CreateFolderApi>();
         services.AddScoped<UpdateFolderApi>();
-        services.AddScoped<FolderLookupApi>();
+        services.AddScoped<FolderOptionsApi>();
+        services.AddScoped<OwnerOptionsApi>();
 
         return services;
     }

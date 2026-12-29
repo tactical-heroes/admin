@@ -25,13 +25,19 @@ public sealed class FolderAccess
 
     public bool ReadUsers => Has("identity.users.read");
 
-    public bool CanWriteAvatars(bool create) => Has(create ? Permissions.Avatars.Create : Permissions.Avatars.Update);
+    public bool CanCreateAvatars => Has(Permissions.Avatars.Create);
 
-    public bool CanChooseOwner(bool create) =>
-        Has(create ? Permissions.PersonalFiles.CreateAll : Permissions.PersonalFiles.UpdateAll);
+    public bool CanUpdateAvatars => Has(Permissions.Avatars.Update);
 
-    public bool CanWritePersonal(bool create) => CanChooseOwner(create) ||
-        (CurrentUserId.HasValue && Has(create ? Permissions.PersonalFiles.CreateOwn : Permissions.PersonalFiles.UpdateOwn));
+    public bool CanCreateForOthers => Has(Permissions.PersonalFiles.CreateAll);
+
+    public bool CanChangeOwner => Has(Permissions.PersonalFiles.UpdateAll);
+
+    public bool CanCreatePersonal => CanCreateForOthers ||
+        (CurrentUserId.HasValue && Has(Permissions.PersonalFiles.CreateOwn));
+
+    public bool CanUpdatePersonal => CanChangeOwner ||
+        (CurrentUserId.HasValue && Has(Permissions.PersonalFiles.UpdateOwn));
 
     public bool CanRead(string type, Guid? owner) => type switch
     {
@@ -40,14 +46,13 @@ public sealed class FolderAccess
         _ => false,
     };
 
-    public bool CanUpdate(FolderFormModel folder) => folder.AllowedFileType switch
+    public bool CanUpdate(string type, Guid? userId) => type switch
     {
-        FolderTypes.Avatar => CanWriteAvatars(false),
-        FolderTypes.Personal => CanChooseOwner(false) || (IsOwn(folder.UserId) && Has(Permissions.PersonalFiles.UpdateOwn)),
+        FolderTypes.Avatar => CanUpdateAvatars,
+        FolderTypes.Personal => CanChangeOwner || (IsOwn(userId) && Has(Permissions.PersonalFiles.UpdateOwn)),
         _ => false,
     };
 
-    // The list omits owner IDs. Own-only deletion is safe to offer in an owner-scoped result.
     public bool CanDelete(string type, Guid? filteredOwner) => type switch
     {
         FolderTypes.Avatar => Has(Permissions.Avatars.Delete),

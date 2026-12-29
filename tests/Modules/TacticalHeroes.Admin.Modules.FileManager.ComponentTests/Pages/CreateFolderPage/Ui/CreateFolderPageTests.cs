@@ -1,11 +1,40 @@
 using MudBlazor;
 
+using TacticalHeroes.Admin.Modules.FileManager.Entities.Owners.Ui;
+
 using CreateFolder = TacticalHeroes.Admin.Modules.FileManager.Pages.CreateFolderPage.Ui.CreateFolderPage;
 
 namespace TacticalHeroes.Admin.Modules.FileManager.ComponentTests.Pages.CreateFolderPage.Ui;
 
 public sealed class CreateFolderPageTests : FolderTestContext
 {
+    [Fact(DisplayName = "ChangeType should use the current owner when switching to personal files")]
+    public async Task ChangeType_Should_UseCurrentOwner_When_SwitchingToPersonalFiles()
+    {
+        var component = Render<CreateFolder>();
+        var select = component.FindComponent<MudSelect<string>>().Instance;
+        await component.InvokeAsync(() => select.ValueChanged.InvokeAsync("Avatar"));
+
+        await component.InvokeAsync(() => select.ValueChanged.InvokeAsync("Personal"));
+
+        component.Instance.Model.UserId.ShouldBe(UserId);
+        Handler.Requests.ShouldBeEmpty();
+    }
+
+    [Fact(DisplayName = "ChangeOwner should clear parent when selecting a different owner")]
+    public async Task ChangeOwner_Should_ClearParent_When_SelectingADifferentOwner()
+    {
+        var component = Render<CreateFolder>();
+        var parent = ParentPicker(component);
+        await component.InvokeAsync(() => parent.ValueChanged.InvokeAsync(ParentId));
+        var owner = component.FindComponent<OwnerSelect>().Instance;
+
+        await component.InvokeAsync(() => owner.ValueChanged.InvokeAsync(OwnerId));
+
+        component.Instance.Model.ParentId.ShouldBeNull();
+        component.Instance.Model.UserId.ShouldBe(OwnerId);
+    }
+
     [Theory(DisplayName = "OnInitializedAsync should choose a permitted type when creation is scoped")]
     [InlineData(Permissions.Avatars.Create, "Avatar")]
     [InlineData(Permissions.PersonalFiles.CreateOwn, "Personal")]
@@ -44,7 +73,7 @@ public sealed class CreateFolderPageTests : FolderTestContext
         var component = Render<CreateFolder>();
         component.Find("input").Change("Notes");
         var parent = ParentPicker(component);
-        await component.InvokeAsync(() => parent.ValueChanged.InvokeAsync(new() { Id = ParentId, Name = "Papers" }));
+        await component.InvokeAsync(() => parent.ValueChanged.InvokeAsync(ParentId));
 
         component.Find(".submit-action").Click();
 

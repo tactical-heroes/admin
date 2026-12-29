@@ -1,0 +1,64 @@
+using System.Web;
+
+using MudBlazor;
+
+using TacticalHeroes.Admin.Modules.FileManager.Entities.Owners.Ui;
+
+using UpdateFolder = TacticalHeroes.Admin.Modules.FileManager.Pages.UpdateFolderPage.Ui.UpdateFolderPage;
+
+namespace TacticalHeroes.Admin.Modules.FileManager.ComponentTests.Entities.Owners.Ui;
+
+public sealed class OwnerSelectTests : FolderTestContext
+{
+    [Fact(DisplayName = "Render should display owner identifier without fetching users when details load")]
+    public void Render_Should_DisplayOwnerIdentifierWithoutFetchingUsers_When_DetailsLoad()
+    {
+        var component = Render<UpdateFolder>(parameters => parameters.Add(page => page.Id, FolderId));
+
+        var owner = component.FindComponent<OwnerSelect>();
+
+        owner.Find("input").GetAttribute("value").ShouldBe(OwnerId.ToString());
+        Handler.Requests.Single().AbsolutePath.ShouldBe("/api/v1/folders/" + FolderId);
+    }
+
+    [Fact(DisplayName = "SearchAsync should request users when the dropdown opens")]
+    public async Task SearchAsync_Should_RequestUsers_When_TheDropdownOpens()
+    {
+        var component = Render<UpdateFolder>(parameters => parameters.Add(page => page.Id, FolderId));
+        var owner = component.FindComponent<OwnerSelect>();
+        var picker = owner.FindComponent<MudAutocomplete<Guid?>>().Instance;
+        Handler.Requests.Count.ShouldBe(1);
+
+        await component.InvokeAsync(picker.OpenMenuAsync);
+
+        Popovers.WaitForAssertion(() => Popovers.Markup.ShouldContain("reader@example.test"));
+        Handler.Requests.Select(request => request.AbsolutePath)
+            .ShouldBe(["/api/v1/folders/" + FolderId, "/api/v1/users"]);
+        owner.Find("input").GetAttribute("value").ShouldBe(OwnerId.ToString());
+    }
+
+    [Fact(DisplayName = "SearchAsync should filter by email when searching owners")]
+    public async Task SearchAsync_Should_FilterByEmail_When_SearchingOwners()
+    {
+        var component = Render<UpdateFolder>(parameters => parameters.Add(page => page.Id, FolderId));
+        var picker = component.FindComponent<OwnerSelect>().FindComponent<MudAutocomplete<Guid?>>().Instance;
+
+        var options = await picker.SearchFunc!("reader", Xunit.TestContext.Current.CancellationToken)!;
+
+        options!.Single().ShouldBe(OwnerId);
+        HttpUtility.ParseQueryString(Handler.Requests[^1].Query)["email"].ShouldBe("reader");
+    }
+
+    [Fact(DisplayName = "Render should keep the identifier field when user read permission is missing")]
+    public void Render_Should_KeepIdentifierField_When_UserReadPermissionIsMissing()
+    {
+        Grant(Permissions.PersonalFiles.ReadAll, Permissions.PersonalFiles.UpdateAll);
+
+        var component = Render<UpdateFolder>(parameters => parameters.Add(page => page.Id, FolderId));
+
+        var owner = component.FindComponent<OwnerSelect>();
+        owner.FindComponents<MudAutocomplete<Guid?>>().ShouldBeEmpty();
+        owner.Find("input").GetAttribute("value").ShouldBe(OwnerId.ToString());
+        Handler.Requests.Count.ShouldBe(1);
+    }
+}

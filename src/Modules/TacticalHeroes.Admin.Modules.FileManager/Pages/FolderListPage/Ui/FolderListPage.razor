@@ -4,7 +4,6 @@
 @attribute [StreamRendering]
 
 @using TacticalHeroes.Admin.Modules.FileManager.Entities.Folders.Model
-@using TacticalHeroes.Admin.Modules.FileManager.Entities.Folders.Ui
 @using TacticalHeroes.Admin.Modules.FileManager.Pages.FolderListPage.Model
 
 <PageTitle>Папки · @(Branding.GameName)</PageTitle>
@@ -12,7 +11,7 @@
 <PageHeader Title="Папки"
             Subtitle="Управление папками для файлов">
     <Actions>
-        @if (Access.CanWriteAvatars(true) || Access.CanWritePersonal(true))
+        @if (Access.CanCreateAvatars || Access.CanCreatePersonal)
         {
             <MudButton Href="@FileManagerRoutes.CreateFolder"
                        Variant="Variant.Filled"
@@ -68,7 +67,13 @@
                 @if (Access.ReadAll && FilterDraft.AllowedFileType == FolderTypes.Personal)
                 {
                     <MudItem xs="12" sm="6">
-                        <FolderOwnerPicker Access="Access" @bind-Value="FilterDraft.UserId" Disabled="IsLoading" />
+                        <MudTextField T="Guid?"
+                                      @bind-Value="FilterDraft.UserId"
+                                      Label="ID владельца"
+                                      Variant="Variant.Outlined"
+                                      Margin="Margin.Dense"
+                                      Clearable="true"
+                                      Disabled="IsLoading" />
                     </MudItem>
                 }
             </MudGrid>
@@ -94,7 +99,7 @@
                 }
                 else
                 {
-                    <MudText Typo="Typo.body2" Class="entity-description">Корневой уровень</MudText>
+                    <MudText Typo="Typo.body2" Class="entity-description">—</MudText>
                 }
             </CellTemplate>
         </PropertyColumn>
