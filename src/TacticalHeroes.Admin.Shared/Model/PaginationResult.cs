@@ -1,6 +1,6 @@
 namespace TacticalHeroes.Admin.Shared.Model;
 
-public class PaginationResult<T>
+public sealed class PaginationResult<T>
 {
     public IReadOnlyList<T> Items { get; set; } = [];
 

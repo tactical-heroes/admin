@@ -14,14 +14,21 @@ internal static partial class FolderBrowserMapper
 
     private static partial FolderBreadcrumb ToBreadcrumb(FolderBreadcrumbResponse response);
 
-    [MapNestedProperties(nameof(GetFolderContentsResponse.Contents))]
+    [MapProperty(
+        nameof(PaginationResultOfFolderContentItemResponse.Items),
+        nameof(PaginationResult<FolderItem>.Items),
+        SuppressNullMismatchDiagnostic = true)]
+    private static partial PaginationResult<FolderItem> ToContents(
+        PaginationResultOfFolderContentItemResponse response);
+
     [MapProperty(
         nameof(GetFolderContentsResponse.Breadcrumbs),
         nameof(FolderContents.Breadcrumbs),
         SuppressNullMismatchDiagnostic = true)]
     [MapProperty(
-        "Contents.Items",
-        nameof(FolderContents.Items),
+        nameof(GetFolderContentsResponse.Contents),
+        nameof(FolderContents.Contents),
+        Use = nameof(ToContents),
         SuppressNullMismatchDiagnostic = true)]
     public static partial FolderContents ToPage(GetFolderContentsResponse response);
 }

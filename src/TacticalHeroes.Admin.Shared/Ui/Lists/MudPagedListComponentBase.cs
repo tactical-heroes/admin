@@ -25,19 +25,35 @@ public abstract class MudPagedListComponentBase<
     Func<int, int, TFilter, string[], CancellationToken, Task<Result<PaginationResult<TItem>>>> loadAsync,
     string listRoute,
     NavigationManager navigation)
-    : MudPagedListComponentBase<TItem, TFilter, PaginationResult<TItem>>(loadAsync, listRoute, navigation)
-    where TFilter : notnull, new();
+    : MudPagedComponentBase<PaginationResult<TItem>, TFilter>(loadAsync, listRoute, navigation)
+    where TFilter : notnull, new()
+{
+    protected int TotalPages => Page?.TotalPages ?? 0;
 
-public abstract class MudPagedListComponentBase<
-    TItem,
-    [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] TFilter,
-    TPage>(
+    protected long TotalCount => Page?.TotalCount ?? 0;
+
+    protected async Task OnItemRemovedAsync()
+    {
+        if (Page?.Items.Count == 1 && CurrentPageNumber > 1)
+        {
+            ChangePage(CurrentPageNumber - 1);
+        }
+        else
+        {
+            await LoadPageAsync();
+        }
+    }
+}
+
+public abstract class MudPagedComponentBase<
+    TPage,
+    [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] TFilter>(
     Func<int, int, TFilter, string[], CancellationToken, Task<Result<TPage>>> loadAsync,
     string listRoute,
     NavigationManager navigation)
     : CancelableComponentBase
+    where TPage : class
     where TFilter : notnull, new()
-    where TPage : PaginationResult<TItem>
 {
     private long _loadVersion;
 
@@ -79,10 +95,6 @@ public abstract class MudPagedListComponentBase<
         : 1;
 
     protected int CurrentPageSize => PaginationOptions.NormalizePageSize(PageSize);
-
-    protected int TotalPages => Page?.TotalPages ?? 0;
-
-    protected long TotalCount => Page?.TotalCount ?? 0;
 
     protected bool HasActiveFilter => !FiltersEqual(
         AppliedFilter,
@@ -191,18 +203,6 @@ public abstract class MudPagedListComponentBase<
             pageNumber,
             pageSize,
             AppliedSorting));
-    }
-
-    protected async Task OnItemRemovedAsync()
-    {
-        if (Page?.Items.Count == 1 && CurrentPageNumber > 1)
-        {
-            ChangePage(CurrentPageNumber - 1);
-        }
-        else
-        {
-            await LoadPageAsync();
-        }
     }
 
     private bool MatchesCurrentRoute()

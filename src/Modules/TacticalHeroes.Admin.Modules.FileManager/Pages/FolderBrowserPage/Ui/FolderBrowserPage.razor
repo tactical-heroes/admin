@@ -1,4 +1,4 @@
-@inherits MudPagedListComponentBase<FolderItem, FolderFilter, FolderContents>
+@inherits MudPagedComponentBase<FolderContents, FolderFilter>
 @attribute [Route(FileManagerRoutes.Files)]
 @attribute [Authorize(Policy = FileManagerAdminModule.BrowsePolicy)]
 @attribute [StreamRendering]
@@ -10,7 +10,7 @@
 <PageHeader Title="Файлы" />
 
 <EntityList TItem="FolderItem"
-            Items="@(IsLoading ? null : Page?.Items)"
+            Items="@(IsLoading ? null : Page?.Contents.Items)"
             Loading="IsLoading"
             LoadError="@LoadError"
             EmptyText="@(CurrentPageNumber > 1 ? "На этой странице нет элементов" : "Папка пуста")"
@@ -18,8 +18,8 @@
             OnRefresh="LoadPageAsync"
             PageNumber="CurrentPageNumber"
             PageSize="CurrentPageSize"
-            TotalPages="TotalPages"
-            TotalCount="TotalCount"
+            TotalPages="@(Page?.Contents.TotalPages ?? 0)"
+            TotalCount="@(Page?.Contents.TotalCount ?? 0)"
             OnPageNumberChanged="ChangePage"
             OnPageSizeChanged="ChangePageSize"
             Sorting="AppliedSorting"

@@ -8,7 +8,7 @@ namespace TacticalHeroes.Admin.Modules.FileManager.Pages.FolderBrowserPage.Ui;
 public partial class FolderBrowserPage(
     FolderBrowserApi folderBrowserApi,
     NavigationManager navigation)
-    : MudPagedListComponentBase<FolderItem, FolderFilter, FolderContents>(
+    : MudPagedComponentBase<FolderContents, FolderFilter>(
         folderBrowserApi.GetPageAsync,
         FileManagerRoutes.Files,
         navigation)
