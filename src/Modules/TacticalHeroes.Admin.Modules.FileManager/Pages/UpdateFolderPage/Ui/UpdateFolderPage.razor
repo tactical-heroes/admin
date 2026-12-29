@@ -1,0 +1,39 @@
+@inherits MudUpdateFormComponentBase<FolderFormModel, FolderFormModelValidator>
+@attribute [Route(FileManagerRoutes.FolderTemplate)]
+@attribute [Authorize(Policy = FileManagerAdminModule.ReadFolders)]
+@attribute [StreamRendering]
+
+@using TacticalHeroes.Admin.Modules.FileManager.Entities.Folders.Model
+@using TacticalHeroes.Admin.Modules.FileManager.Entities.Folders.Ui
+
+<PageTitle>Редактирование папки · @(Branding.GameName)</PageTitle>
+
+<PageHeader Title="Редактирование папки"
+            Subtitle="Тип файлов и владельца можно изменить только для пустой папки">
+    <Actions>
+        <PageBackButton Href="@FileManagerRoutes.Folders" />
+    </Actions>
+</PageHeader>
+
+<LoadableContent Loading="IsLoading"
+                 LoadError="@LoadError"
+                 OnRetry="ReloadAsync">
+    <ChildContent>
+        <MudForm @ref="Form"
+                 Model="Model"
+                 Validation="@Validator.ValidateValue"
+                 @bind-IsValid="IsValid">
+            <EditSection Title="Основные данные">
+                <FolderFields @key="Model" Model="Model" FolderId="Id" Access="Access" Errors="Errors"
+                              Disabled="@(IsSaving || !Access.CanUpdate(Model))" />
+            </EditSection>
+
+            @if (Access.CanUpdate(Model))
+            {
+                <EditFormActions CancelHref="@FileManagerRoutes.Folders"
+                                 Busy="IsSaving"
+                                 OnSubmit="SubmitAsync" />
+            }
+        </MudForm>
+    </ChildContent>
+</LoadableContent>

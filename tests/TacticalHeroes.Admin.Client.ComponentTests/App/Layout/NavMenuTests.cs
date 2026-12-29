@@ -24,22 +24,25 @@ public sealed class NavMenuTests : ClientComponentTestContext
     }
 
     [Theory(DisplayName = "IsCurrentGroup should expand matching module when route is rendered")]
-    [InlineData("/factions", true, false)]
-    [InlineData("/heroes/new", true, false)]
-    [InlineData("/USERS/123?email=test#details", false, true)]
-    [InlineData("/users-extra", false, false)]
-    [InlineData("/", false, false)]
-    public void IsCurrentGroup_Should_ExpandMatchingModule_When_RouteIsRendered(string path, bool compendium, bool identity)
+    [InlineData("/factions", true, false, false)]
+    [InlineData("/heroes/new", true, false, false)]
+    [InlineData("/folders/new", false, true, false)]
+    [InlineData("/USERS/123?email=test#details", false, false, true)]
+    [InlineData("/users-extra", false, false, false)]
+    [InlineData("/", false, false, false)]
+    public void IsCurrentGroup_Should_ExpandMatchingModule_When_RouteIsRendered(
+        string path, bool compendium, bool fileManager, bool identity)
     {
         var authorization = AddAuthorization();
         authorization.SetAuthorized("Administrator");
         authorization.SetClaims([.. AdminModules.NavigationGroups.SelectMany(group => group.Items)
-            .Select(item => new System.Security.Claims.Claim("permission", item.Permission))]);
+            .SelectMany(item => item.AnyOfPermissions)
+            .Select(permission => new System.Security.Claims.Claim("permission", permission))]);
         Services.GetRequiredService<NavigationManager>().NavigateTo(path);
 
         var component = Render<NavMenu>();
 
-        component.FindAll("details").Select(group => group.HasAttribute("open")).ShouldBe([compendium, identity]);
+        component.FindAll("details").Select(group => group.HasAttribute("open")).ShouldBe([compendium, fileManager, identity]);
         component.Find("nav").GetAttribute("aria-label").ShouldBe("Основная навигация");
     }
 }

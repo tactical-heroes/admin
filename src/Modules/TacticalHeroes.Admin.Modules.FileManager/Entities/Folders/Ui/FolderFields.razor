@@ -1,0 +1,81 @@
+@using TacticalHeroes.Admin.Modules.FileManager.Entities.Folders.Model
+
+<MudStack Spacing="3">
+    <MudTextField T="string"
+                  @bind-Value="Model.Name"
+                  For="@(() => Model.Name)"
+                  Label="Название папки"
+                  Variant="Variant.Outlined"
+                  Error="@Errors.HasError(nameof(Model.Name))"
+                  ErrorText="@Errors.GetError(nameof(Model.Name))"
+                  MaxLength="255"
+                  Disabled="Disabled" />
+    <MudSelect T="string"
+               Label="Тип файлов"
+               Value="@Model.AllowedFileType"
+               ValueChanged="ChangeType"
+               Variant="Variant.Outlined"
+               Error="@Errors.HasError(nameof(Model.AllowedFileType))"
+               ErrorText="@Errors.GetError(nameof(Model.AllowedFileType))"
+               Disabled="@(Disabled || !Access.CanWritePersonal(IsNew) || !Access.CanWriteAvatars(IsNew))">
+        @if (Access.CanWritePersonal(IsNew) || Model.AllowedFileType == FolderTypes.Personal)
+        {
+            <MudSelectItem Value="@FolderTypes.Personal">Личные файлы</MudSelectItem>
+        }
+        @if (Access.CanWriteAvatars(IsNew) || Model.AllowedFileType == FolderTypes.Avatar)
+        {
+            <MudSelectItem Value="@FolderTypes.Avatar">Аватары</MudSelectItem>
+        }
+    </MudSelect>
+    @if (Model.AllowedFileType == FolderTypes.Personal)
+    {
+        <FolderOwnerPicker Access="Access"
+                           Value="Model.UserId"
+                           ValueChanged="ChangeOwner"
+                           Required="true"
+                           ErrorText="@Errors.GetError(nameof(Model.UserId))"
+                           Disabled="@(Disabled || !Access.CanChooseOwner(IsNew))" />
+    }
+    <MudAutocomplete @key="(Model, Model.AllowedFileType, Model.UserId)"
+                     @ref="_parentPicker"
+                     T="FolderOption"
+                     Label="Родительская папка"
+                     Placeholder="Корневой уровень"
+                     Value="@Parent"
+                     ValueChanged="ChangeParent"
+                     ToStringFunc="@(option => option?.Name)"
+                     SearchFunc="SearchParentsAsync"
+                     Variant="Variant.Outlined"
+                     Strict="false"
+                     Clearable="true"
+                     ResetValueOnEmptyText="true"
+                     ShowProgressIndicator="true"
+                     MaxItems="25"
+                     MaxLength="255"
+                     HelperText="Оставьте пустым для размещения в корне"
+                     Error="@Errors.HasError(nameof(Model.ParentId))"
+                     ErrorText="@Errors.GetError(nameof(Model.ParentId))"
+                     Disabled="@(Disabled || !Access.CanRead(Model.AllowedFileType, Model.UserId) ||
+                         (Model.AllowedFileType == FolderTypes.Personal && !Model.UserId.HasValue))">
+        <BeforeItemsTemplate>
+            @if (_parentPages > 1)
+            {
+                <MudPagination Count="_parentPages" Selected="_parentPage" Size="Size.Small"
+                               SelectedChanged="ChangeParentPageAsync" />
+            }
+        </BeforeItemsTemplate>
+        <NoItemsTemplate>
+            @if (_parentPages > 1)
+            {
+                <MudPagination Count="_parentPages" Selected="_parentPage" Size="Size.Small"
+                               SelectedChanged="ChangeParentPageAsync" />
+            }
+
+            <MudText Class="px-4 py-2">На этой странице нет подходящих папок</MudText>
+        </NoItemsTemplate>
+    </MudAutocomplete>
+    @if (SearchError is not null)
+    {
+        <MudAlert Severity="Severity.Warning">@SearchError</MudAlert>
+    }
+</MudStack>

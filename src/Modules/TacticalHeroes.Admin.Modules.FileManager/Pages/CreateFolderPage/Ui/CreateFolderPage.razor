@@ -1,0 +1,30 @@
+@inherits MudCreateFormComponentBase<FolderFormModel, FolderFormModelValidator>
+@attribute [Route(FileManagerRoutes.CreateFolder)]
+@attribute [Authorize(Policy = FileManagerAdminModule.CreateFolders)]
+@attribute [StreamRendering]
+
+@using TacticalHeroes.Admin.Modules.FileManager.Entities.Folders.Model
+@using TacticalHeroes.Admin.Modules.FileManager.Entities.Folders.Ui
+
+<PageTitle>Новая папка · @(Branding.GameName)</PageTitle>
+
+<PageHeader Title="Новая папка"
+            Subtitle="Выберите тип файлов и расположение папки">
+    <Actions>
+        <PageBackButton Href="@FileManagerRoutes.Folders" />
+    </Actions>
+</PageHeader>
+
+<MudForm @ref="Form"
+         Model="Model"
+         Validation="@Validator.ValidateValue"
+         @bind-IsValid="IsValid">
+    <EditSection Title="Основные данные">
+        <FolderFields Model="Model" Access="Access" Errors="Errors" Disabled="IsSaving" />
+    </EditSection>
+
+    <EditFormActions CancelHref="@FileManagerRoutes.Folders"
+                     IsNew="true"
+                     Busy="IsSaving"
+                     OnSubmit="SubmitAsync" />
+</MudForm>

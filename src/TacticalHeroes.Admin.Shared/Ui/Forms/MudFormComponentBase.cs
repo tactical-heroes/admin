@@ -22,6 +22,8 @@ public abstract class MudFormComponentBase<TModel, TValidator>(
 
     protected FormErrorState<TModel> Errors { get; } = new();
 
+    protected virtual Func<Guid, string> SuccessRoute => successRoute;
+
     protected bool IsSaving => IsSubmitting;
 
     protected Task SubmitAsync(
@@ -46,6 +48,6 @@ public abstract class MudFormComponentBase<TModel, TValidator>(
         }
 
         snackbar.Add(successMessage, Severity.Success);
-        navigation.NavigateTo(successRoute(result.Value));
+        navigation.NavigateTo(SuccessRoute(result.Value));
     }
 }

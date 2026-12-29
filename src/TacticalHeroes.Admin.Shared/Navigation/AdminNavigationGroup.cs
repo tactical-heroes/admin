@@ -8,4 +8,4 @@ public sealed record AdminNavigationItem(
     string Label,
     string Href,
     string Icon,
-    string Permission);
+    params IReadOnlyList<string> AnyOfPermissions);

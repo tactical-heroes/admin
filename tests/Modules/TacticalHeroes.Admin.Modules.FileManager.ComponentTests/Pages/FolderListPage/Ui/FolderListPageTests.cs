@@ -1,0 +1,93 @@
+using System.Web;
+
+using Microsoft.AspNetCore.Components.Web;
+
+using MudBlazor;
+
+using TacticalHeroes.Admin.Shared.Ui.Inputs;
+
+using FolderList = TacticalHeroes.Admin.Modules.FileManager.Pages.FolderListPage.Ui.FolderListPage;
+
+namespace TacticalHeroes.Admin.Modules.FileManager.ComponentTests.Pages.FolderListPage.Ui;
+
+public sealed class FolderListPageTests : FolderTestContext
+{
+    [Theory(DisplayName = "OnInitializedAsync should limit types when read permission is scoped")]
+    [InlineData(Permissions.Avatars.Read, "Avatar")]
+    [InlineData(Permissions.PersonalFiles.ReadOwn, "Personal")]
+    [InlineData(Permissions.PersonalFiles.ReadAll, "Personal")]
+    public void OnInitializedAsync_Should_LimitTypes_When_ReadPermissionIsScoped(string permission, string type)
+    {
+        Grant(permission);
+
+        var component = Render<FolderList>();
+
+        component.WaitForAssertion(() => component.Markup.ShouldContain("Letters"));
+        HttpUtility.ParseQueryString(Handler.Requests.Single().Query)["allowedFileType"].ShouldBe(type);
+        component.FindAll("a[href='/folders/new']").ShouldBeEmpty();
+        component.FindAll("[aria-label='Удалить папку']").ShouldBeEmpty();
+    }
+
+    [Fact(DisplayName = "Render should restore filters and link parents when opened from url")]
+    public void Render_Should_RestoreFiltersAndLinkParents_When_OpenedFromUrl()
+    {
+        Navigation.NavigateTo($"/folders?page=2&pageSize=25&search=Let&allowedFileType=Personal&userId={UserId}&sort=Name%3Adesc");
+
+        var component = Render<FolderList>();
+
+        component.WaitForAssertion(() => component.Markup.ShouldContain("Letters"));
+        var query = HttpUtility.ParseQueryString(Handler.Requests.Single().Query);
+        query["pageNumber"].ShouldBe("2");
+        query["pageSize"].ShouldBe("25");
+        query["fields"].ShouldBe("Name:desc");
+        query["search"].ShouldBe("Let");
+        query["userId"].ShouldBe(UserId.ToString());
+        component.Find("a.entity-link").GetAttribute("href").ShouldBe(FileManagerRoutes.Folder(ParentId));
+        component.Find("a[href='/folders/new']").ShouldNotBeNull();
+    }
+
+    [Fact(DisplayName = "ApplySearch should trim search and reset page when filter changes")]
+    public async Task ApplySearch_Should_TrimSearchAndResetPage_When_FilterChanges()
+    {
+        Navigation.NavigateTo("/folders?page=2");
+        var component = Render<FolderList>();
+        var input = component.FindComponent<DebouncedTextFilter>().Instance;
+
+        await component.InvokeAsync(() => input.ValueChanged.InvokeAsync("  Let  "));
+        await component.InvokeAsync(() => input.OnFilterChanged.InvokeAsync());
+
+        Navigation.Uri.ShouldEndWith("/folders?search=Let");
+    }
+
+    [Fact(DisplayName = "Render should limit own deletion when all folders are readable")]
+    public void Render_Should_LimitOwnDeletion_When_AllFoldersAreReadable()
+    {
+        Grant(Permissions.PersonalFiles.ReadAll, Permissions.PersonalFiles.DeleteOwn);
+        var component = Render<FolderList>();
+        component.WaitForAssertion(() => component.Markup.ShouldContain("Letters"));
+        component.FindAll("[aria-label='Удалить папку']").ShouldBeEmpty();
+
+        Navigation.NavigateTo($"/folders?userId={UserId}");
+
+        component.WaitForAssertion(() => component.FindAll("[aria-label='Удалить папку']").Count.ShouldBe(2));
+    }
+
+    [Fact(DisplayName = "DeleteFolderAsync should warn and refresh when deletion is confirmed")]
+    public async Task DeleteFolderAsync_Should_WarnAndRefresh_When_DeletionIsConfirmed()
+    {
+        var dialogs = Render<MudDialogProvider>();
+        var component = Render<FolderList>();
+        var button = component.WaitForElement("button[aria-label='Удалить папку']");
+
+        Task click = button.ClickAsync(new MouseEventArgs());
+        dialogs.WaitForAssertion(() => dialogs.Markup.ShouldContain("папку со всем содержимым"));
+        Handler.WriteMethod.ShouldBeNull();
+        dialogs.FindAll("button").Single(candidate => candidate.TextContent.Trim() == "Удалить").Click();
+        await click;
+
+        component.WaitForAssertion(() => component.Markup.ShouldContain("Папки не найдены"));
+        Handler.WriteMethod.ShouldBe(HttpMethod.Delete);
+        Handler.Requests[1].AbsolutePath.ShouldBe("/api/v1/folders/" + FolderId);
+        Handler.Requests.Count.ShouldBe(3);
+    }
+}
