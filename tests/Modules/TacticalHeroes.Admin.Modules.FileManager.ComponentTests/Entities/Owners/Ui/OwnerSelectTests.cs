@@ -31,14 +31,14 @@ public sealed class OwnerSelectTests : FolderTestContext
 
         await component.InvokeAsync(picker.OpenMenuAsync);
 
-        Popovers.WaitForAssertion(() => Popovers.Markup.ShouldContain("reader@example.test"));
+        Popovers.WaitForAssertion(() => Popovers.Markup.ShouldContain("north-reader"));
         Handler.Requests.Select(request => request.AbsolutePath)
             .ShouldBe(["/api/v1/folders/" + FolderId, "/api/v1/users/select-options"]);
         owner.Find("input").GetAttribute("value").ShouldBe(OwnerId.ToString());
     }
 
-    [Fact(DisplayName = "SearchAsync should filter by email when searching owners")]
-    public async Task SearchAsync_Should_FilterByEmail_When_SearchingOwners()
+    [Fact(DisplayName = "SearchAsync should filter by user name when searching owners")]
+    public async Task SearchAsync_Should_FilterByUserName_When_SearchingOwners()
     {
         var component = Render<UpdateFolder>(parameters => parameters.Add(page => page.Id, FolderId));
         var picker = component.FindComponent<OwnerSelect>().FindComponent<MudAutocomplete<Guid?>>().Instance;

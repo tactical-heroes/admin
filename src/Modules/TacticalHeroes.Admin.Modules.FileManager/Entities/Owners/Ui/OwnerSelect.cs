@@ -13,8 +13,8 @@ public sealed class OwnerSelect : AsyncSelectOption<Guid?, OwnerSelectOption>
     {
         PreloadSelection = false;
         ShowId = true;
-        MaxLength = 320;
-        HelperText = "Поиск по email от 3 символов";
+        MaxLength = 256;
+        HelperText = "Поиск по имени пользователя от 3 символов";
         LoadOptionsAsync = async (search, limit, cancellationToken) =>
         {
             var result = await ownerOptionsApi.SearchAsync(search, limit, cancellationToken);

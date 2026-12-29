@@ -101,7 +101,7 @@ public abstract class FolderTestContext : BunitContext
 
             if (uri.AbsolutePath == "/api/v1/users/select-options")
             {
-                return Json(new[] { new { id = OwnerId, name = "reader@example.test" } });
+                return Json(new[] { new { id = OwnerId, name = "north-reader" } });
             }
 
             if (uri.AbsolutePath == "/api/v1/folders/select-options")
