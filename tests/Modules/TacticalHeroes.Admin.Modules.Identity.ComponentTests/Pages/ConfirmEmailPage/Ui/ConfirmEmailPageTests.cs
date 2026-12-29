@@ -41,6 +41,21 @@ public sealed class ConfirmEmailPageTests : AuthenticationComponentTestContext
         _handler.PostCount.ShouldBe(1);
     }
 
+    [Fact(DisplayName = "Render should link to the server challenge when email confirmation succeeds")]
+    public void Render_Should_LinkToTheServerChallenge_When_EmailConfirmationSucceeds()
+    {
+        SetRendererInfo(new RendererInfo("Server", isInteractive: true));
+        Services.GetRequiredService<NavigationManager>().NavigateTo(
+            IdentityRoutes.ConfirmEmailPage(Guid.NewGuid(), "token"));
+        _handler.ConfirmationResponse.SetResult(new HttpResponseMessage(HttpStatusCode.NoContent));
+
+        var component = Render<ConfirmEmailPageComponent>();
+        var link = component.WaitForElement("a.auth-command");
+
+        link.GetAttribute("href").ShouldBe(IdentityRoutes.Challenge());
+        link.GetAttribute("data-enhance-nav").ShouldBe("false");
+    }
+
     [Theory(DisplayName = "OnInitializedAsync should reject link when query parameters are missing")]
     [InlineData("")]
     [InlineData("?userId=19641d4e-0c67-4892-a952-7eb71725a064")]

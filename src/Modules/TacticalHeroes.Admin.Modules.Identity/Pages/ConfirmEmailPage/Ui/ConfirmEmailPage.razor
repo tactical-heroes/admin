@@ -40,7 +40,11 @@
         </header>
         <AuthenticationFeedback Message="@($"Теперь можно войти в {Branding.GameName}.")"
                                 Severity="Severity.Success" />
-        <a class="auth-command" href="@IdentityRoutes.Challenge()">Перейти ко входу</a>
+        <a class="auth-command"
+           href="@IdentityRoutes.Challenge()"
+           data-enhance-nav="false">
+            Перейти ко входу
+        </a>
     }
     else
     {

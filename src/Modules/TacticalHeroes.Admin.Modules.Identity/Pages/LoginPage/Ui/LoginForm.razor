@@ -11,7 +11,8 @@
     @if (string.IsNullOrWhiteSpace(ReturnUrl))
     {
         <a class="auth-command"
-           href="@IdentityRoutes.Challenge()">
+           href="@IdentityRoutes.Challenge()"
+           data-enhance-nav="false">
             Продолжить вход
             <span aria-hidden="true">→</span>
         </a>

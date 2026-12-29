@@ -5,6 +5,17 @@ namespace TacticalHeroes.Admin.Modules.Identity.ComponentTests.Pages.LoginPage.U
 
 public sealed class LoginFormTests : AuthenticationComponentTestContext
 {
+    [Fact(DisplayName = "Render should navigate directly to the server challenge when no return url is supplied")]
+    public void Render_Should_NavigateDirectlyToTheServerChallenge_When_NoReturnUrlIsSupplied()
+    {
+        var component = Render<LoginForm>();
+
+        var link = component.Find("a.auth-command");
+
+        link.GetAttribute("href").ShouldBe(IdentityRoutes.Challenge());
+        link.GetAttribute("data-enhance-nav").ShouldBe("false");
+    }
+
     [Theory(DisplayName = "BuildModeHref should preserve return url when mode link is rendered")]
     [InlineData(LoginMode.Register)]
     [InlineData(LoginMode.Recover)]
