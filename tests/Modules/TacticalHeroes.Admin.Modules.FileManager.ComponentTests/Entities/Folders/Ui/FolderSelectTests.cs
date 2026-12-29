@@ -49,15 +49,17 @@ public sealed class FolderSelectTests : FolderTestContext
         query["allowedFileType"].ShouldBe("Personal");
     }
 
-    [Fact(DisplayName = "SearchAsync should request short names when a single character is entered")]
-    public async Task SearchAsync_Should_RequestShortNames_When_ASingleCharacterIsEntered()
+    [Theory(DisplayName = "SearchAsync should skip requests when trimmed search is shorter than three characters")]
+    [InlineData(" Я ")]
+    [InlineData(" Па ")]
+    public async Task SearchAsync_Should_SkipRequests_When_TrimmedSearchIsShorterThanThreeCharacters(string search)
     {
         var component = Render<UpdateFolder>(parameters => parameters.Add(page => page.Id, FolderId));
         var parent = ParentPicker(component);
 
-        await parent.SearchFunc!(" Я ", Xunit.TestContext.Current.CancellationToken)!;
+        var options = await parent.SearchFunc!(search, Xunit.TestContext.Current.CancellationToken)!;
 
-        Handler.Requests[^1].AbsolutePath.ShouldBe("/api/v1/folders/select-options");
-        HttpUtility.ParseQueryString(Handler.Requests[^1].Query)["search"].ShouldBe("Я");
+        options!.ShouldBeEmpty();
+        Handler.Requests.Single().AbsolutePath.ShouldBe("/api/v1/folders/" + FolderId);
     }
 }

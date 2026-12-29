@@ -13,8 +13,6 @@ public sealed class FolderSelect : AsyncSelectOption<Guid?, FolderSelectOption>
     {
         PreloadSelection = false;
         MaxLength = 255;
-        MinCharacters = 1;
-        HelperText = "Для поиска введите название папки";
         LoadOptionsAsync = async (search, limit, cancellationToken) =>
         {
             var result = await folderOptionsApi.SearchAsync(search, limit, AllowedFileType, UserId, cancellationToken);
