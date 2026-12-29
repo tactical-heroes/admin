@@ -91,6 +91,12 @@ raw internal route strings. Kiota client code is generated from
 `openapi/tactical-heroes.json` into the API project's intermediate output during
 the build and is not committed to the repository.
 
+The pinned contract combines the development API's `identity-v1`, `compendium-v1`
+and `file-manager-v1` documents under `/openapi/`. For the two multipart file
+creation endpoints, keep the form fields in a single object schema. Kiota 1.34.1
+generates an incompatible request body for the API's equivalent per-field
+`allOf` schemas. The upload tests check the generated multipart requests.
+
 Users support multiple roles and permission matrices. UI visibility follows
 permissions; the API enforces access independently. Apply the API's
 `RemoveNonPermissionClaims` migration (deletes non-permission claims) before

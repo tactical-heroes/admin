@@ -3370,42 +3370,22 @@
             "multipart/form-data": {
               "schema": {
                 "type": "object",
-                "allOf": [
-                  {
-                    "type": "object",
-                    "properties": {
-                      "File": {
-                        "$ref": "#/components/schemas/IFormFile"
-                      }
-                    }
+                "properties": {
+                  "File": {
+                    "$ref": "#/components/schemas/IFormFile"
                   },
-                  {
-                    "type": "object",
-                    "properties": {
-                      "Type": {
-                        "type": "string"
-                      }
-                    }
+                  "Type": {
+                    "type": "string"
                   },
-                  {
-                    "type": "object",
-                    "properties": {
-                      "UserId": {
-                        "type": "string",
-                        "format": "uuid"
-                      }
-                    }
+                  "UserId": {
+                    "type": "string",
+                    "format": "uuid"
                   },
-                  {
-                    "type": "object",
-                    "properties": {
-                      "FolderId": {
-                        "type": "string",
-                        "format": "uuid"
-                      }
-                    }
+                  "FolderId": {
+                    "type": "string",
+                    "format": "uuid"
                   }
-                ]
+                }
               }
             }
           },
@@ -3620,25 +3600,15 @@
             "multipart/form-data": {
               "schema": {
                 "type": "object",
-                "allOf": [
-                  {
-                    "type": "object",
-                    "properties": {
-                      "File": {
-                        "$ref": "#/components/schemas/IFormFile"
-                      }
-                    }
+                "properties": {
+                  "File": {
+                    "$ref": "#/components/schemas/IFormFile"
                   },
-                  {
-                    "type": "object",
-                    "properties": {
-                      "FolderId": {
-                        "type": "string",
-                        "format": "uuid"
-                      }
-                    }
+                  "FolderId": {
+                    "type": "string",
+                    "format": "uuid"
                   }
-                ]
+                }
               }
             }
           },
