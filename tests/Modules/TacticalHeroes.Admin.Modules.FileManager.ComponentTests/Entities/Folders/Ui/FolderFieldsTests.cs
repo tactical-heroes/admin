@@ -41,7 +41,7 @@ public sealed class FolderFieldsTests : FolderTestContext
     public async Task ChangeParent_Should_UpdateBothFields_When_ParentIsSelected()
     {
         var component = Render<UpdateFolder>(parameters => parameters.Add(page => page.Id, FolderId));
-        var parent = component.FindComponents<MudAutocomplete<FolderOption>>().Last().Instance;
+        var parent = ParentPicker(component);
         var selected = new FolderOption { Id = Guid.NewGuid(), Name = "Mail" };
 
         await component.InvokeAsync(() => parent.ValueChanged.InvokeAsync(selected));
@@ -54,12 +54,12 @@ public sealed class FolderFieldsTests : FolderTestContext
     public async Task SearchParentsAsync_Should_ScopeSearchAndExcludeSelf_When_LoadingParents()
     {
         var component = Render<UpdateFolder>(parameters => parameters.Add(page => page.Id, FolderId));
-        var parent = component.FindComponents<MudAutocomplete<FolderOption>>().Last().Instance;
+        var parent = ParentPicker(component);
 
         var options = await parent.SearchFunc!(" Pap ", Xunit.TestContext.Current.CancellationToken)!;
 
         options!.Single().Id.ShouldBe(ParentId);
-        var query = HttpUtility.ParseQueryString(Handler.Requests.Last().Query);
+        var query = HttpUtility.ParseQueryString(Handler.Requests[^1].Query);
         query["search"].ShouldBe("Pap");
         query["userId"].ShouldBe(OwnerId.ToString());
         query["allowedFileType"].ShouldBe("Personal");
@@ -70,12 +70,12 @@ public sealed class FolderFieldsTests : FolderTestContext
     {
         Handler.Pages = 2;
         var component = Render<UpdateFolder>(parameters => parameters.Add(page => page.Id, FolderId));
-        var parent = component.FindComponents<MudAutocomplete<FolderOption>>().Last().Instance;
+        var parent = ParentPicker(component);
         await component.InvokeAsync(parent.OpenMenuAsync);
         var pagination = Popovers.FindComponent<MudPagination>();
 
         await component.InvokeAsync(() => pagination.Instance.SelectedChanged.InvokeAsync(2));
 
-        HttpUtility.ParseQueryString(Handler.Requests.Last().Query)["pageNumber"].ShouldBe("2");
+        HttpUtility.ParseQueryString(Handler.Requests[^1].Query)["pageNumber"].ShouldBe("2");
     }
 }

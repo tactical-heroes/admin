@@ -1,7 +1,5 @@
 using MudBlazor;
 
-using TacticalHeroes.Admin.Modules.FileManager.Entities.Folders.Model;
-
 using CreateFolder = TacticalHeroes.Admin.Modules.FileManager.Pages.CreateFolderPage.Ui.CreateFolderPage;
 
 namespace TacticalHeroes.Admin.Modules.FileManager.ComponentTests.Pages.CreateFolderPage.Ui;
@@ -45,7 +43,7 @@ public sealed class CreateFolderPageTests : FolderTestContext
     {
         var component = Render<CreateFolder>();
         component.Find("input").Change("Notes");
-        var parent = component.FindComponents<MudAutocomplete<FolderOption>>().Last().Instance;
+        var parent = ParentPicker(component);
         await component.InvokeAsync(() => parent.ValueChanged.InvokeAsync(new() { Id = ParentId, Name = "Papers" }));
 
         component.Find(".submit-action").Click();

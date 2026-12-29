@@ -29,8 +29,18 @@ public partial class FolderListPage(
 
     private bool MultipleTypes => Access.ReadAvatars && Access.ReadPersonal;
 
-    private string? FilterType => MultipleTypes ? AllowedFileType :
-        Access.ReadAvatars ? FolderTypes.Avatar : FolderTypes.Personal;
+    private string? FilterType
+    {
+        get
+        {
+            if (MultipleTypes)
+            {
+                return AllowedFileType;
+            }
+
+            return Access.ReadAvatars ? FolderTypes.Avatar : FolderTypes.Personal;
+        }
+    }
 
     protected override FolderListFilter AppliedFilter => new()
     {

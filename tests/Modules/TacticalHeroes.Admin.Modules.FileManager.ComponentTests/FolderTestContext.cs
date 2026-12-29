@@ -11,6 +11,7 @@ using MudBlazor;
 using MudBlazor.Services;
 
 using TacticalHeroes.Admin.Api.DependencyInjection;
+using TacticalHeroes.Admin.Modules.FileManager.Entities.Folders.Model;
 
 namespace TacticalHeroes.Admin.Modules.FileManager.ComponentTests;
 
@@ -45,6 +46,10 @@ public abstract class FolderTestContext : BunitContext
         JSInterop.Mode = JSRuntimeMode.Loose;
         Popovers = Render<MudPopoverProvider>();
     }
+
+    protected static MudAutocomplete<FolderOption> ParentPicker(IRenderedComponent<IComponent> component) =>
+        component.FindComponents<MudAutocomplete<FolderOption>>()
+            .Single(field => field.Instance.Label == "Родительская папка").Instance;
 
     protected void Grant(params string[] permissions)
     {

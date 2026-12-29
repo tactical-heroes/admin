@@ -1,7 +1,3 @@
-using MudBlazor;
-
-using TacticalHeroes.Admin.Modules.FileManager.Entities.Folders.Model;
-
 using UpdateFolder = TacticalHeroes.Admin.Modules.FileManager.Pages.UpdateFolderPage.Ui.UpdateFolderPage;
 
 namespace TacticalHeroes.Admin.Modules.FileManager.ComponentTests.Pages.UpdateFolderPage.Ui;
@@ -27,7 +23,7 @@ public sealed class UpdateFolderPageTests : FolderTestContext
         var component = Render<UpdateFolder>(parameters => parameters.Add(page => page.Id, FolderId));
         component.WaitForAssertion(() => component.Instance.Model.ParentId.ShouldBe(ParentId));
         component.Find("input").Change("Notes");
-        var parent = component.FindComponents<MudAutocomplete<FolderOption>>().Last().Instance;
+        var parent = ParentPicker(component);
         component.Instance.Model.ParentName.ShouldBe("Papers");
         await component.InvokeAsync(() => parent.ValueChanged.InvokeAsync(null));
 
@@ -35,7 +31,7 @@ public sealed class UpdateFolderPageTests : FolderTestContext
 
         component.WaitForAssertion(() => Navigation.Uri.ShouldEndWith(FileManagerRoutes.Folders));
         Handler.WriteMethod.ShouldBe(HttpMethod.Put);
-        Handler.Requests.Last().AbsolutePath.ShouldBe("/api/v1/folders/" + FolderId);
+        Handler.Requests[^1].AbsolutePath.ShouldBe("/api/v1/folders/" + FolderId);
         Handler.Body.GetProperty("name").GetString().ShouldBe("Notes");
         Handler.Body.GetProperty("userId").GetGuid().ShouldBe(OwnerId);
         Handler.Body.TryGetProperty("parentId", out _).ShouldBeFalse();
