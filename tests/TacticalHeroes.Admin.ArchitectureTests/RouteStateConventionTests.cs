@@ -10,6 +10,7 @@ public sealed class RouteStateConventionTests
     [Fact(DisplayName = "Routing should include every module when the host registers additional assemblies")]
     public void Routing_Should_IncludeEveryModule_When_TheHostRegistersAdditionalAssemblies()
     {
+        var cancellationToken = TestContext.Current.CancellationToken;
         string source = Path.Combine(RepositoryPaths.FindRoot(), "src");
         var moduleProjects = Directory.EnumerateDirectories(Path.Combine(source, "Modules"), "TacticalHeroes.Admin.Modules.*")
             .Select(Path.GetFileName)
@@ -19,7 +20,8 @@ public sealed class RouteStateConventionTests
         string program = File.ReadAllText(Path.Combine(source, "TacticalHeroes.Admin", "Program.cs"));
 
         var assemblies = (IReadOnlyList<Assembly>)modules.GetProperty("Assemblies")!.GetValue(null)!;
-        var registration = CSharpSyntaxTree.ParseText(program).GetRoot().DescendantNodes()
+        var registration = CSharpSyntaxTree.ParseText(program, cancellationToken: cancellationToken)
+            .GetRoot(cancellationToken).DescendantNodes()
             .OfType<InvocationExpressionSyntax>()
             .Single(call => call.Expression is MemberAccessExpressionSyntax
             { Name.Identifier.ValueText: "AddAdditionalAssemblies" });
