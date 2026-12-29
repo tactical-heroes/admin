@@ -5,6 +5,7 @@
 
 .list-toolbar {
     display: flex;
+    flex-wrap: wrap;
     min-height: 56px;
     align-items: center;
     justify-content: space-between;

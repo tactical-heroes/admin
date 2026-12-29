@@ -1,0 +1,95 @@
+@inherits MudPagedListComponentBase<FolderItem, FolderFilter, FolderContents>
+@attribute [Route(FileManagerRoutes.Files)]
+@attribute [Authorize(Policy = FileManagerAdminModule.BrowsePolicy)]
+@attribute [StreamRendering]
+
+@using TacticalHeroes.Admin.Modules.FileManager.Pages.FolderBrowserPage.Model
+
+<PageTitle>Файлы · @(Branding.GameName)</PageTitle>
+
+<PageHeader Title="Файлы" />
+
+<EntityList TItem="FolderItem"
+            Items="@(IsLoading ? null : Page?.Items)"
+            Loading="IsLoading"
+            LoadError="@LoadError"
+            EmptyText="@(CurrentPageNumber > 1 ? "На этой странице нет элементов" : "Папка пуста")"
+            RefreshLabel="Обновить содержимое папки"
+            OnRefresh="LoadPageAsync"
+            PageNumber="CurrentPageNumber"
+            PageSize="CurrentPageSize"
+            TotalPages="TotalPages"
+            TotalCount="TotalCount"
+            OnPageNumberChanged="ChangePage"
+            OnPageSizeChanged="ChangePageSize"
+            Sorting="AppliedSorting"
+            OnSortingChanged="ChangeSorting">
+    <ToolbarStart>
+        <nav class="folder-path" aria-label="Путь к папке">
+            @if (Breadcrumbs.Count > 0)
+            {
+                <MudIconButton Icon="@Icons.Material.Filled.ArrowUpward"
+                               Href="@FolderHref(ParentId)"
+                               Size="Size.Small"
+                               aria-label="На уровень выше"
+                               title="На уровень выше" />
+            }
+            <ol>
+                <li>
+                    @if (CurrentFolderId is null)
+                    {
+                        <span aria-current="page">Все файлы</span>
+                    }
+                    else
+                    {
+                        <a href="@FolderHref(null)">Все файлы</a>
+                    }
+                </li>
+                @foreach (var folder in Breadcrumbs)
+                {
+                    <li>
+                        <MudIcon Icon="@Icons.Material.Filled.ChevronRight" Size="Size.Small" Color="Color.Secondary" aria-hidden="true" />
+                        @if (folder.Id == CurrentFolderId)
+                        {
+                            <span aria-current="page">@folder.Name</span>
+                        }
+                        else
+                        {
+                            <a href="@FolderHref(folder.Id)">@folder.Name</a>
+                        }
+                    </li>
+                }
+            </ol>
+        </nav>
+    </ToolbarStart>
+    <Columns>
+        <PropertyColumn T="FolderItem" TProperty="string" Property="item => item.Name" Title="Название">
+            <CellTemplate>
+                @if (context.Item.IsFolder)
+                {
+                    <a class="folder-entry" href="@FolderHref(context.Item.Id)">
+                        <MudIcon Icon="@Icons.Material.Filled.Folder" aria-hidden="true" />
+                        @context.Item.Name
+                    </a>
+                }
+                else
+                {
+                    <span class="file-entry">
+                        <MudIcon Icon="@Icons.Material.Outlined.InsertDriveFile" Color="Color.Secondary" aria-hidden="true" />
+                        @context.Item.Name
+                    </span>
+                }
+            </CellTemplate>
+        </PropertyColumn>
+        <PropertyColumn T="FolderItem" TProperty="string" Property="item => item.Type" Title="Тип">
+            <CellTemplate>
+                @context.Item.TypeDisplayName
+            </CellTemplate>
+        </PropertyColumn>
+        <PropertyColumn T="FolderItem" TProperty="long?" Property="item => item.Size" Title="Размер">
+            <CellTemplate>
+                <span class="file-size">@FormatSize(context.Item.Size)</span>
+            </CellTemplate>
+        </PropertyColumn>
+    </Columns>
+</EntityList>
