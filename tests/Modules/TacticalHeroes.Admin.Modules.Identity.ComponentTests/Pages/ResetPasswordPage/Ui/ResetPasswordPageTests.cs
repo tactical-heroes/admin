@@ -131,6 +131,9 @@ public sealed class ResetPasswordPageTests : AuthenticationComponentTestContext
         {
             _handler.PostCount.ShouldBe(1);
             component.Markup.ShouldContain("Пароль изменён");
+            var link = component.Find("a.auth-command");
+            link.GetAttribute("href").ShouldBe(IdentityRoutes.Challenge());
+            link.GetAttribute("data-enhance-nav").ShouldBe("false");
         });
     }
 }
