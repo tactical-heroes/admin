@@ -1,4 +1,4 @@
-@typeparam TId where TId : notnull
+@typeparam TId
 @typeparam TOption where TOption : SelectOption<TId>
 @inherits CancelableComponentBase
 
@@ -26,8 +26,20 @@
                          OnClearButtonClick="@(() => _autocomplete?.OpenMenuAsync() ?? Task.CompletedTask)"
                          ResetValueOnEmptyText="true"
                          ShowProgressIndicator="true"
+                         Disabled="Disabled"
                          Error="Error"
                          ErrorText="@ErrorText">
+            <ItemTemplate Context="id">
+                @if (ShowId)
+                {
+                    <MudText Typo="Typo.body2">@Options.FirstOrDefault(option => EqualityComparer<TId>.Default.Equals(option.Id, id))?.Name</MudText>
+                    <MudText Typo="Typo.caption">@id</MudText>
+                }
+                else
+                {
+                    @GetName(id)
+                }
+            </ItemTemplate>
             <NoItemsTemplate>
                 @if (SearchError is null && !IsSearchTooShort)
                 {

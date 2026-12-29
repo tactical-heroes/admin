@@ -64,8 +64,6 @@ public abstract class FolderTestContext : BunitContext
 
         public bool Empty { get; set; }
 
-        public int Pages { get; set; } = 1;
-
         public HttpMethod? WriteMethod { get; private set; }
 
         public JsonElement Body { get; private set; }
@@ -101,9 +99,14 @@ public abstract class FolderTestContext : BunitContext
                 return Json(new { folder.id, folder.name, folder.allowedFileType, folder.parentId, folder.parentName, userId = OwnerId });
             }
 
-            if (uri.AbsolutePath == "/api/v1/users")
+            if (uri.AbsolutePath == "/api/v1/users/select-options")
             {
-                return Page([new { id = OwnerId, email = "reader@example.test" }]);
+                return Json(new[] { new { id = OwnerId, name = "reader@example.test" } });
+            }
+
+            if (uri.AbsolutePath == "/api/v1/folders/select-options")
+            {
+                return Json(new[] { new { folder.id, folder.name }, new { id = ParentId, name = "Papers" } });
             }
 
             uri.AbsolutePath.ShouldBe("/api/v1/folders");
@@ -111,7 +114,7 @@ public abstract class FolderTestContext : BunitContext
         }
 
         private HttpResponseMessage Page(object[] items) =>
-            Json(new { items, pageNumber = 1, pageSize = 10, totalCount = items.Length, totalPages = Pages });
+            Json(new { items, pageNumber = 1, pageSize = 10, totalCount = items.Length, totalPages = 1 });
 
         private static HttpResponseMessage Json(object value, HttpStatusCode status = HttpStatusCode.OK) =>
             new(status) { Content = JsonContent.Create(value) };

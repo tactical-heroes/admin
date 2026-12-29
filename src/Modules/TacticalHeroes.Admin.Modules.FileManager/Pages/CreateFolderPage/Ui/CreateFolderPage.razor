@@ -57,14 +57,26 @@
             @if (Model.AllowedFileType == FolderTypes.Personal)
             {
                 <MudItem xs="12" md="6">
-                    <OwnerSelect Value="Model.UserId"
-                                 ValueChanged="ChangeOwner"
-                                 For="@(() => Model.UserId)"
-                                 CanSearch="Access.ReadUsers"
-                                 CurrentUserId="Access.CurrentUserId"
-                                 Error="@Errors.HasError(nameof(CreateFolderFormModel.UserId))"
-                                 ErrorText="@Errors.GetError(nameof(CreateFolderFormModel.UserId))"
-                                 Disabled="@(IsSaving || !Access.CanCreateForOthers)" />
+                    @if (Access.ReadUsers)
+                    {
+                        <OwnerSelect Value="Model.UserId"
+                                     ValueChanged="ChangeOwner"
+                                     For="@(() => Model.UserId)"
+                                     CurrentUserId="Access.CurrentUserId"
+                                     Error="@Errors.HasError(nameof(CreateFolderFormModel.UserId))"
+                                     ErrorText="@Errors.GetError(nameof(CreateFolderFormModel.UserId))"
+                                     Disabled="@(IsSaving || !Access.CanCreateForOthers)" />
+                    }
+                    else
+                    {
+                        <MudTextField T="Guid?" Label="ID владельца" Variant="Variant.Outlined"
+                                      Value="Model.UserId"
+                                      ValueChanged="ChangeOwner"
+                                      For="@(() => Model.UserId)"
+                                      Error="@Errors.HasError(nameof(CreateFolderFormModel.UserId))"
+                                      ErrorText="@Errors.GetError(nameof(CreateFolderFormModel.UserId))"
+                                      Disabled="@(IsSaving || !Access.CanCreateForOthers)" />
+                    }
                 </MudItem>
             }
             <MudItem xs="12" md="6">

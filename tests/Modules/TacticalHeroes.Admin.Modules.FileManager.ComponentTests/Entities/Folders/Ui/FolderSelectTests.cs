@@ -1,7 +1,5 @@
 using System.Web;
 
-using MudBlazor;
-
 using UpdateFolder = TacticalHeroes.Admin.Modules.FileManager.Pages.UpdateFolderPage.Ui.UpdateFolderPage;
 
 namespace TacticalHeroes.Admin.Modules.FileManager.ComponentTests.Entities.Folders.Ui;
@@ -44,22 +42,22 @@ public sealed class FolderSelectTests : FolderTestContext
 
         options!.Single().ShouldBe(ParentId);
         var query = HttpUtility.ParseQueryString(Handler.Requests[^1].Query);
+        Handler.Requests[^1].AbsolutePath.ShouldBe("/api/v1/folders/select-options");
+        query["limit"].ShouldBe("20");
         query["search"].ShouldBe("Pap");
         query["userId"].ShouldBe(OwnerId.ToString());
         query["allowedFileType"].ShouldBe("Personal");
     }
 
-    [Fact(DisplayName = "ChangePageAsync should fetch the next page when paging parent options")]
-    public async Task ChangePageAsync_Should_FetchNextPage_When_PagingParentOptions()
+    [Fact(DisplayName = "SearchAsync should request short names when a single character is entered")]
+    public async Task SearchAsync_Should_RequestShortNames_When_ASingleCharacterIsEntered()
     {
-        Handler.Pages = 2;
         var component = Render<UpdateFolder>(parameters => parameters.Add(page => page.Id, FolderId));
         var parent = ParentPicker(component);
-        await component.InvokeAsync(parent.OpenMenuAsync);
-        var pagination = Popovers.FindComponent<MudPagination>();
 
-        await component.InvokeAsync(() => pagination.Instance.SelectedChanged.InvokeAsync(2));
+        await parent.SearchFunc!(" Я ", Xunit.TestContext.Current.CancellationToken)!;
 
-        HttpUtility.ParseQueryString(Handler.Requests[^1].Query)["pageNumber"].ShouldBe("2");
+        Handler.Requests[^1].AbsolutePath.ShouldBe("/api/v1/folders/select-options");
+        HttpUtility.ParseQueryString(Handler.Requests[^1].Query)["search"].ShouldBe("Я");
     }
 }

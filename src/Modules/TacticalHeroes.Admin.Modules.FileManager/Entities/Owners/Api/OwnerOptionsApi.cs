@@ -11,11 +11,11 @@ public sealed class OwnerOptionsApi(TacticalHeroesApiClient client)
         int limit,
         CancellationToken cancellationToken)
     {
-        var result = await client.Api.V1.Users.GetAsync(
+        var result = await client.Api.V1.Users.SelectOptions.GetAsync(
                 request =>
                 {
-                    request.QueryParameters.Email = search;
-                    request.QueryParameters.PageSize = limit;
+                    request.QueryParameters.Search = search;
+                    request.QueryParameters.Limit = limit;
                 },
                 cancellationToken)
             .ToApiResultAsync(cancellationToken);

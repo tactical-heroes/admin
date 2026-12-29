@@ -10,11 +10,8 @@ namespace TacticalHeroes.Admin.Modules.FileManager.Entities.Owners.Api;
 [UseStaticMapper(typeof(RequiredValueMapper))]
 internal static partial class OwnerOptionsMapper
 {
-    [MapperIgnore]
-    public static IReadOnlyList<OwnerSelectOption> ToOptions(PaginationResultOfUserListItemResponse response) =>
-        [.. (response.Items ?? []).Select(ToOption)];
+    public static partial IReadOnlyList<OwnerSelectOption> ToOptions(List<UserSelectOptionResponse> response);
 
-    [MapperRequiredMapping(RequiredMappingStrategy.Target)]
-    [MapProperty(nameof(UserListItemResponse.Email), nameof(OwnerSelectOption.Name))]
-    private static partial OwnerSelectOption ToOption(UserListItemResponse response);
+    [MapperIgnoreSource(nameof(UserSelectOptionResponse.AdditionalData))]
+    private static partial OwnerSelectOption ToOption(UserSelectOptionResponse response);
 }

@@ -7,16 +7,24 @@ using MudBlazor;
 namespace TacticalHeroes.Admin.Shared.Ui.Inputs;
 
 public abstract partial class AsyncSelectOption<TId, TOption>(
-    Func<string?, int, CancellationToken, Task<Result<IReadOnlyList<TOption>>>> loadAsync,
     string label,
     string emptyText,
     string? createHref = null,
     string createText = "Создать") : CancelableComponentBase
-    where TId : notnull
     where TOption : SelectOption<TId>
 {
     private MudAutocomplete<TId>? _autocomplete;
     private long _loadVersion;
+
+    protected AsyncSelectOption(
+        Func<string?, int, CancellationToken, Task<Result<IReadOnlyList<TOption>>>> loadAsync,
+        string label,
+        string emptyText,
+        string? createHref = null,
+        string createText = "Создать") : this(label, emptyText, createHref, createText)
+    {
+        LoadOptionsAsync = loadAsync;
+    }
 
     protected AsyncSelectOption(
         Func<CancellationToken, Task<Result<IReadOnlyList<TOption>>>> loadAllAsync,
@@ -26,6 +34,12 @@ public abstract partial class AsyncSelectOption<TId, TOption>(
     {
         HelperText = helperText;
     }
+
+    protected Func<string?, int, CancellationToken, Task<Result<IReadOnlyList<TOption>>>> LoadOptionsAsync { get; init; } = null!;
+
+    protected bool PreloadSelection { get; init; } = true;
+
+    protected bool ShowId { get; init; }
 
     private string Label { get; } = label;
 
@@ -57,6 +71,15 @@ public abstract partial class AsyncSelectOption<TId, TOption>(
     public Expression<Func<TId>>? For { get; set; }
 
     [Parameter]
+    public bool Disabled { get; set; }
+
+    [Parameter]
+    public string? SelectedName { get; set; }
+
+    [Parameter]
+    public EventCallback<string?> SelectedNameChanged { get; set; }
+
+    [Parameter]
     public bool Error { get; set; }
 
     [Parameter]
@@ -82,7 +105,7 @@ public abstract partial class AsyncSelectOption<TId, TOption>(
 
     protected override async Task OnParametersSetAsync()
     {
-        if (!EqualityComparer<TId>.Default.Equals(Value, default) &&
+        if (PreloadSelection && !EqualityComparer<TId>.Default.Equals(Value, default) &&
             !EqualityComparer<TId>.Default.Equals(LoadedValue, Value) &&
             (SelectedOption is null || !EqualityComparer<TId>.Default.Equals(SelectedOption.Id, Value)))
         {
@@ -100,7 +123,7 @@ public abstract partial class AsyncSelectOption<TId, TOption>(
 
         try
         {
-            var result = await loadAsync(null, MaxItems, LifetimeToken);
+            var result = await LoadOptionsAsync(null, MaxItems, LifetimeToken);
             if (loadVersion != _loadVersion || !EqualityComparer<TId>.Default.Equals(Value, value))
             {
                 return;
@@ -138,7 +161,7 @@ public abstract partial class AsyncSelectOption<TId, TOption>(
         }
 
         using var source = CancellationTokenSource.CreateLinkedTokenSource(LifetimeToken, cancellationToken);
-        var result = await loadAsync(search, MaxItems, source.Token);
+        var result = await LoadOptionsAsync(search, MaxItems, source.Token);
         source.Token.ThrowIfCancellationRequested();
         SearchError = result.IsFailure ? ApiErrorMessage.FromErrors(result.Errors) : null;
         Options = result.IsSuccess ? result.Value : [];
@@ -152,14 +175,25 @@ public abstract partial class AsyncSelectOption<TId, TOption>(
         SelectedOption = Options.FirstOrDefault(option => EqualityComparer<TId>.Default.Equals(option.Id, id))
             ?? (SelectedOption is not null && EqualityComparer<TId>.Default.Equals(SelectedOption.Id, id) ? SelectedOption : null);
         await ValueChanged.InvokeAsync(id);
+        await SelectedNameChanged.InvokeAsync(SelectedOption?.Name);
     }
 
     private string GetName(TId id)
     {
+        if (ShowId)
+        {
+            return id?.ToString() ?? string.Empty;
+        }
+
         var option = SelectedOption is not null && EqualityComparer<TId>.Default.Equals(SelectedOption.Id, id)
             ? SelectedOption
             : Options.FirstOrDefault(option => EqualityComparer<TId>.Default.Equals(option.Id, id));
-        return option is null ? string.Empty : GetOptionName(option);
+        if (option is not null)
+        {
+            return GetOptionName(option);
+        }
+
+        return EqualityComparer<TId>.Default.Equals(Value, id) ? SelectedName ?? string.Empty : string.Empty;
     }
 
     protected virtual string GetOptionName(TOption option) => option.Name;

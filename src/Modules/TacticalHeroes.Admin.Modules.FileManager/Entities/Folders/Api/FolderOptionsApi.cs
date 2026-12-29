@@ -6,26 +6,24 @@ namespace TacticalHeroes.Admin.Modules.FileManager.Entities.Folders.Api;
 
 public sealed class FolderOptionsApi(TacticalHeroesApiClient client)
 {
-    public async Task<Result<PaginationResult<FolderSelectOption>>> SearchAsync(
+    public async Task<Result<IReadOnlyList<FolderSelectOption>>> SearchAsync(
         string? search,
+        int limit,
         string allowedFileType,
         Guid? userId,
-        int pageNumber,
-        int pageSize,
         CancellationToken cancellationToken)
     {
-        var result = await client.Api.V1.Folders.GetAsync(
+        var result = await client.Api.V1.Folders.SelectOptions.GetAsync(
                 request =>
                 {
                     request.QueryParameters.Search = search;
+                    request.QueryParameters.Limit = limit;
                     request.QueryParameters.AllowedFileType = allowedFileType;
                     request.QueryParameters.UserId = userId;
-                    request.QueryParameters.PageNumber = pageNumber;
-                    request.QueryParameters.PageSize = pageSize;
                 },
                 cancellationToken)
             .ToApiResultAsync(cancellationToken);
 
-        return result.Map(FolderOptionsMapper.ToPage);
+        return result.Map(FolderOptionsMapper.ToOptions);
     }
 }

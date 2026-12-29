@@ -61,14 +61,26 @@
                     @if (Model.AllowedFileType == FolderTypes.Personal)
                     {
                         <MudItem xs="12" md="6">
-                            <OwnerSelect Value="Model.UserId"
-                                         ValueChanged="ChangeOwner"
-                                         For="@(() => Model.UserId)"
-                                         CanSearch="Access.ReadUsers"
-                                         CurrentUserId="Access.CurrentUserId"
-                                         Error="@Errors.HasError(nameof(UpdateFolderFormModel.UserId))"
-                                         ErrorText="@Errors.GetError(nameof(UpdateFolderFormModel.UserId))"
-                                         Disabled="@(IsSaving || !CanEdit || !Access.CanChangeOwner)" />
+                            @if (Access.ReadUsers)
+                            {
+                                <OwnerSelect Value="Model.UserId"
+                                             ValueChanged="ChangeOwner"
+                                             For="@(() => Model.UserId)"
+                                             CurrentUserId="Access.CurrentUserId"
+                                             Error="@Errors.HasError(nameof(UpdateFolderFormModel.UserId))"
+                                             ErrorText="@Errors.GetError(nameof(UpdateFolderFormModel.UserId))"
+                                             Disabled="@(IsSaving || !CanEdit || !Access.CanChangeOwner)" />
+                            }
+                            else
+                            {
+                                <MudTextField T="Guid?" Label="ID владельца" Variant="Variant.Outlined"
+                                              Value="Model.UserId"
+                                              ValueChanged="ChangeOwner"
+                                              For="@(() => Model.UserId)"
+                                              Error="@Errors.HasError(nameof(UpdateFolderFormModel.UserId))"
+                                              ErrorText="@Errors.GetError(nameof(UpdateFolderFormModel.UserId))"
+                                              Disabled="@(IsSaving || !CanEdit || !Access.CanChangeOwner)" />
+                            }
                         </MudItem>
                     }
                     <MudItem xs="12" md="6">

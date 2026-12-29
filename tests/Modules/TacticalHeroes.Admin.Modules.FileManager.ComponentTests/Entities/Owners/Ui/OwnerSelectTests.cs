@@ -33,7 +33,7 @@ public sealed class OwnerSelectTests : FolderTestContext
 
         Popovers.WaitForAssertion(() => Popovers.Markup.ShouldContain("reader@example.test"));
         Handler.Requests.Select(request => request.AbsolutePath)
-            .ShouldBe(["/api/v1/folders/" + FolderId, "/api/v1/users"]);
+            .ShouldBe(["/api/v1/folders/" + FolderId, "/api/v1/users/select-options"]);
         owner.Find("input").GetAttribute("value").ShouldBe(OwnerId.ToString());
     }
 
@@ -46,7 +46,9 @@ public sealed class OwnerSelectTests : FolderTestContext
         var options = await picker.SearchFunc!("reader", Xunit.TestContext.Current.CancellationToken)!;
 
         options!.Single().ShouldBe(OwnerId);
-        HttpUtility.ParseQueryString(Handler.Requests[^1].Query)["email"].ShouldBe("reader");
+        var query = HttpUtility.ParseQueryString(Handler.Requests[^1].Query);
+        query["search"].ShouldBe("reader");
+        query["limit"].ShouldBe("20");
     }
 
     [Fact(DisplayName = "Render should keep the identifier field when user read permission is missing")]
@@ -56,8 +58,8 @@ public sealed class OwnerSelectTests : FolderTestContext
 
         var component = Render<UpdateFolder>(parameters => parameters.Add(page => page.Id, FolderId));
 
-        var owner = component.FindComponent<OwnerSelect>();
-        owner.FindComponents<MudAutocomplete<Guid?>>().ShouldBeEmpty();
+        component.FindComponents<OwnerSelect>().ShouldBeEmpty();
+        var owner = component.FindComponents<MudTextField<Guid?>>().Single(field => field.Instance.Label == "ID владельца");
         owner.Find("input").GetAttribute("value").ShouldBe(OwnerId.ToString());
         Handler.Requests.Count.ShouldBe(1);
     }
