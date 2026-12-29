@@ -10,8 +10,6 @@ using TacticalHeroes.Admin.Infrastructure.Authentication.Endpoints;
 using TacticalHeroes.Admin.Infrastructure.Authentication.Tokens;
 using TacticalHeroes.Admin.Infrastructure.DataProtection;
 using TacticalHeroes.Admin.Infrastructure.Proxy;
-using TacticalHeroes.Admin.Modules.Compendium;
-using TacticalHeroes.Admin.Modules.Identity;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -61,8 +59,6 @@ app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode()
     .AddInteractiveWebAssemblyRenderMode()
     .AddAdditionalAssemblies(
-        typeof(TacticalHeroes.Admin.Client._Imports).Assembly,
-        CompendiumAdminModule.Assembly,
-        IdentityAdminModule.Assembly);
+        [typeof(TacticalHeroes.Admin.Client._Imports).Assembly, .. AdminModules.Assemblies]);
 
 await app.RunAsync();

@@ -14,6 +14,11 @@ public sealed class ProjectReferenceDependencyTests
                 "TacticalHeroes.Admin.Api",
                 "TacticalHeroes.Admin.Shared",
             ],
+            ["TacticalHeroes.Admin.Modules.FileManager"] =
+            [
+                "TacticalHeroes.Admin.Api",
+                "TacticalHeroes.Admin.Shared",
+            ],
             ["TacticalHeroes.Admin.Modules.Identity"] =
             [
                 "TacticalHeroes.Admin.Api",
@@ -23,6 +28,7 @@ public sealed class ProjectReferenceDependencyTests
             [
                 "TacticalHeroes.Admin.Api",
                 "TacticalHeroes.Admin.Modules.Compendium",
+                "TacticalHeroes.Admin.Modules.FileManager",
                 "TacticalHeroes.Admin.Modules.Identity",
                 "TacticalHeroes.Admin.Shared",
             ],
@@ -30,6 +36,7 @@ public sealed class ProjectReferenceDependencyTests
             [
                 "TacticalHeroes.Admin.Client",
                 "TacticalHeroes.Admin.Modules.Compendium",
+                "TacticalHeroes.Admin.Modules.FileManager",
                 "TacticalHeroes.Admin.Modules.Identity",
                 "TacticalHeroes.Admin.Shared",
             ],
