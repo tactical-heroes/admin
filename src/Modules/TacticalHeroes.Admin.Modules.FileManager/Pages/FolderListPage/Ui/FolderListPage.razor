@@ -3,6 +3,7 @@
 @attribute [Authorize(Policy = FileManagerAdminModule.ReadFolders)]
 @attribute [StreamRendering]
 
+@using TacticalHeroes.Admin.Api.Generated.Models
 @using TacticalHeroes.Admin.Modules.FileManager.Entities.Folders.Model
 @using TacticalHeroes.Admin.Modules.FileManager.Pages.FolderListPage.Model
 
@@ -56,14 +57,14 @@
                 @if (MultipleTypes)
                 {
                     <MudItem xs="12" sm="6">
-                        <MudSelect T="string" Label="Тип файлов" @bind-Value="FilterDraft.AllowedFileType"
+                        <MudSelect T="FileType?" Label="Тип файлов" @bind-Value="FilterDraft.AllowedFileType"
                                    Margin="Margin.Dense" Variant="Variant.Outlined" Clearable="true" Disabled="IsLoading">
-                            <MudSelectItem Value="@FolderTypes.Personal">Личные файлы</MudSelectItem>
-                            <MudSelectItem Value="@FolderTypes.Avatar">Аватары</MudSelectItem>
+                            <MudSelectItem T="FileType?" Value="@FileType.Personal">Личные файлы</MudSelectItem>
+                            <MudSelectItem T="FileType?" Value="@FileType.Avatar">Аватары</MudSelectItem>
                         </MudSelect>
                     </MudItem>
                 }
-                @if (User.HasPermission(Permissions.PersonalFiles.ReadAll) && FilterDraft.AllowedFileType == FolderTypes.Personal)
+                @if (User.HasPermission(Permissions.PersonalFiles.ReadAll) && FilterDraft.AllowedFileType == FileType.Personal)
                 {
                     <MudItem xs="12" sm="6">
                         <MudTextField T="Guid?"
@@ -84,9 +85,9 @@
                 <MudText Typo="Typo.body2" Class="entity-name">@context.Item.Name</MudText>
             </CellTemplate>
         </PropertyColumn>
-        <PropertyColumn T="FolderListItem" TProperty="string" Property="item => item.AllowedFileType" Title="Тип файлов">
+        <PropertyColumn T="FolderListItem" TProperty="FileType?" Property="item => item.AllowedFileType" Title="Тип файлов">
             <CellTemplate>
-                <MudText Typo="Typo.body2">@FolderTypes.Label(context.Item.AllowedFileType)</MudText>
+                <MudText Typo="Typo.body2">@context.Item.TypeDisplayName</MudText>
             </CellTemplate>
         </PropertyColumn>
         <PropertyColumn T="FolderListItem" TProperty="string" Property="item => item.ParentName" Title="Родительская папка">

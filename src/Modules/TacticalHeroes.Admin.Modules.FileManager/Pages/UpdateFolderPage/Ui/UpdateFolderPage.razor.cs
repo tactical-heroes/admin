@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Components.Authorization;
 
 using MudBlazor;
 
+using TacticalHeroes.Admin.Api.Generated.Models;
 using TacticalHeroes.Admin.Modules.FileManager.Entities.Folders.Model;
 using TacticalHeroes.Admin.Modules.FileManager.Pages.UpdateFolderPage.Api;
 using TacticalHeroes.Admin.Modules.FileManager.Pages.UpdateFolderPage.Model;
@@ -34,12 +35,12 @@ public partial class UpdateFolderPage(
         User = (await authentication.GetAuthenticationStateAsync()).User;
     }
 
-    private void ChangeType(string type)
+    private void ChangeType(FileType? type)
     {
         if (Model.AllowedFileType != type)
         {
             Model.AllowedFileType = type;
-            Model.UserId = type == FolderTypes.Personal ? User.CurrentUserId : null;
+            Model.UserId = type == FileType.Personal ? User.CurrentUserId : null;
             Model.ParentId = null;
             Model.ParentName = null;
         }

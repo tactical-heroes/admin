@@ -75,6 +75,7 @@ public sealed class CreateUserPageTests : BunitContext
         {
             _handler.PostCount.ShouldBe(1);
             using var body = JsonDocument.Parse(_handler.RequestBody!);
+            body.RootElement.GetProperty("status").GetString().ShouldBe("Active");
             body.RootElement.GetProperty("roleIds").EnumerateArray().Select(value => value.GetGuid()).ShouldBe(roles);
             Services.GetRequiredService<NavigationManager>().Uri
                 .ShouldEndWith(IdentityRoutes.User(_createdId));

@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Components.Authorization;
 
 using MudBlazor;
 
+using TacticalHeroes.Admin.Api.Generated.Models;
 using TacticalHeroes.Admin.Modules.FileManager.Entities.Folders.Model;
 using TacticalHeroes.Admin.Modules.FileManager.Pages.CreateFolderPage.Api;
 using TacticalHeroes.Admin.Modules.FileManager.Pages.CreateFolderPage.Model;
@@ -35,20 +36,20 @@ public partial class CreateFolderPage(
     protected override async Task OnInitializedAsync()
     {
         User = (await authentication.GetAuthenticationStateAsync()).User;
-        if (string.IsNullOrEmpty(Model.AllowedFileType))
+        if (Model.AllowedFileType is null)
         {
             bool personal = User.CanCreatePersonalFolders;
-            Model.AllowedFileType = personal ? FolderTypes.Personal : FolderTypes.Avatar;
+            Model.AllowedFileType = personal ? FileType.Personal : FileType.Avatar;
             Model.UserId = personal ? User.CurrentUserId : null;
         }
     }
 
-    private void ChangeType(string type)
+    private void ChangeType(FileType? type)
     {
         if (Model.AllowedFileType != type)
         {
             Model.AllowedFileType = type;
-            Model.UserId = type == FolderTypes.Personal ? User.CurrentUserId : null;
+            Model.UserId = type == FileType.Personal ? User.CurrentUserId : null;
             Model.ParentId = null;
             Model.ParentName = null;
         }

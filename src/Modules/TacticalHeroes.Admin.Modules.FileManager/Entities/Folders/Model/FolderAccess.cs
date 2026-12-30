@@ -1,5 +1,6 @@
 using System.Security.Claims;
 
+using TacticalHeroes.Admin.Api.Generated.Models;
 using TacticalHeroes.Admin.Shared.Authorization;
 
 namespace TacticalHeroes.Admin.Modules.FileManager.Entities.Folders.Model;
@@ -14,26 +15,26 @@ internal static class FolderAccess
         public bool CanUpdatePersonalFolders => user.HasPermission(Permissions.PersonalFiles.UpdateAll) ||
             (user.CurrentUserId.HasValue && user.HasPermission(Permissions.PersonalFiles.UpdateOwn));
 
-        public bool CanReadFolder(string type, Guid? owner) => type switch
+        public bool CanReadFolder(FileType? type, Guid? owner) => type switch
         {
-            FolderTypes.Avatar => user.HasPermission(Permissions.Avatars.Read),
-            FolderTypes.Personal => user.HasPermission(Permissions.PersonalFiles.ReadAll) ||
+            FileType.Avatar => user.HasPermission(Permissions.Avatars.Read),
+            FileType.Personal => user.HasPermission(Permissions.PersonalFiles.ReadAll) ||
                 (user.IsOwnFolder(owner) && user.HasPermission(Permissions.PersonalFiles.ReadOwn)),
             _ => false,
         };
 
-        public bool CanUpdateFolder(string type, Guid? owner) => type switch
+        public bool CanUpdateFolder(FileType? type, Guid? owner) => type switch
         {
-            FolderTypes.Avatar => user.HasPermission(Permissions.Avatars.Update),
-            FolderTypes.Personal => user.HasPermission(Permissions.PersonalFiles.UpdateAll) ||
+            FileType.Avatar => user.HasPermission(Permissions.Avatars.Update),
+            FileType.Personal => user.HasPermission(Permissions.PersonalFiles.UpdateAll) ||
                 (user.IsOwnFolder(owner) && user.HasPermission(Permissions.PersonalFiles.UpdateOwn)),
             _ => false,
         };
 
-        public bool CanDeleteFolder(string type, Guid? filteredOwner) => type switch
+        public bool CanDeleteFolder(FileType? type, Guid? filteredOwner) => type switch
         {
-            FolderTypes.Avatar => user.HasPermission(Permissions.Avatars.Delete),
-            FolderTypes.Personal => user.HasPermission(Permissions.PersonalFiles.DeleteAll) ||
+            FileType.Avatar => user.HasPermission(Permissions.Avatars.Delete),
+            FileType.Personal => user.HasPermission(Permissions.PersonalFiles.DeleteAll) ||
                 (user.HasPermission(Permissions.PersonalFiles.DeleteOwn) &&
                     (!user.HasPermission(Permissions.PersonalFiles.ReadAll) || user.IsOwnFolder(filteredOwner))),
             _ => false,

@@ -24,8 +24,10 @@ public sealed class UpdateUserFormModelValidator
             .WithMessage("Имя пользователя не должно превышать 256 символов");
 
         RuleFor(user => user.Status)
-            .NotEmpty()
-            .WithMessage("Выберите статус");
+            .NotNull()
+            .WithMessage("Выберите статус")
+            .IsInEnum()
+            .WithMessage("Выберите допустимый статус");
 
         RuleForEach(user => user.Claims)
             .SetValidator(new ClaimValueValidator());

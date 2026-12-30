@@ -66,9 +66,23 @@ public sealed class FolderListPageTests : FolderTestContext
         query["pageSize"].ShouldBe("25");
         query["fields"].ShouldBe("Name:desc");
         query["search"].ShouldBe("Let");
+        query["allowedFileType"].ShouldBe("Personal");
         query["userId"].ShouldBe(UserId.ToString());
         component.Find("a.entity-link").GetAttribute("href").ShouldBe(FileManagerRoutes.Folder(ParentId));
         component.Find("a[href='/folders/new']").ShouldNotBeNull();
+    }
+
+    [Fact(DisplayName = "Render should omit the owner when opening an avatar filter link")]
+    public void Render_Should_OmitOwner_When_OpeningAnAvatarFilterLink()
+    {
+        Navigation.NavigateTo($"/folders?allowedFileType=avatar&userId={OwnerId}");
+
+        var component = Render<FolderList>();
+
+        component.WaitForAssertion(() => component.Markup.ShouldContain("Letters"));
+        var query = HttpUtility.ParseQueryString(Handler.Requests.Single().Query);
+        query["allowedFileType"].ShouldBe("Avatar");
+        query["userId"].ShouldBeNull();
     }
 
     [Fact(DisplayName = "Render should use the owner identifier when filtering another user")]

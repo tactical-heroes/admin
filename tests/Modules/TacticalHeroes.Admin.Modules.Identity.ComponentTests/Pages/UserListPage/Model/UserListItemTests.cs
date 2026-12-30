@@ -1,5 +1,6 @@
 using MudBlazor;
 
+using TacticalHeroes.Admin.Api.Generated.Models;
 using TacticalHeroes.Admin.Modules.Identity.Pages.UserListPage.Model;
 
 namespace TacticalHeroes.Admin.Modules.Identity.ComponentTests.Pages.UserListPage.Model;
@@ -7,11 +8,11 @@ namespace TacticalHeroes.Admin.Modules.Identity.ComponentTests.Pages.UserListPag
 public sealed class UserListItemTests
 {
     [Theory(DisplayName = "StatusColor should return expected color when status is mapped")]
-    [InlineData("Active", Color.Success)]
-    [InlineData("Blocked", Color.Error)]
-    [InlineData("Unknown", Color.Default)]
+    [InlineData(UserStatus.Active, Color.Success)]
+    [InlineData(UserStatus.Blocked, Color.Error)]
+    [InlineData(null, Color.Default)]
     public void StatusColor_Should_ReturnExpectedColor_When_StatusIsMapped(
-        string status,
+        UserStatus? status,
         Color expectedColor)
     {
         var user = new UserListItem
@@ -21,7 +22,6 @@ public sealed class UserListItemTests
             UserName = "user",
             IsConfirmed = true,
             Status = status,
-            StatusDisplayName = status,
         };
 
         user.StatusColor.ShouldBe(expectedColor);

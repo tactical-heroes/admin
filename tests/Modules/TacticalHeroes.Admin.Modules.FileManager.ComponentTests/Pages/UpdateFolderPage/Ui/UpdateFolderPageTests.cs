@@ -1,5 +1,6 @@
 using MudBlazor;
 
+using TacticalHeroes.Admin.Api.Generated.Models;
 using TacticalHeroes.Admin.Modules.FileManager.Entities.Owners.Ui;
 
 using UpdateFolder = TacticalHeroes.Admin.Modules.FileManager.Pages.UpdateFolderPage.Ui.UpdateFolderPage;
@@ -12,9 +13,9 @@ public sealed class UpdateFolderPageTests : FolderTestContext
     public async Task ChangeType_Should_ClearOwnerAndParent_When_SwitchingToAvatars()
     {
         var component = Render<UpdateFolder>(parameters => parameters.Add(page => page.Id, FolderId));
-        var select = component.FindComponent<MudSelect<string>>().Instance;
+        var select = component.FindComponent<MudSelect<FileType?>>().Instance;
 
-        await component.InvokeAsync(() => select.ValueChanged.InvokeAsync("Avatar"));
+        await component.InvokeAsync(() => select.ValueChanged.InvokeAsync(FileType.Avatar));
 
         component.Instance.Model.UserId.ShouldBeNull();
         component.Instance.Model.ParentId.ShouldBeNull();

@@ -1,18 +1,34 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Mime;
+using System.Text.Json;
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Http;
 using Microsoft.Kiota.Abstractions;
+using Microsoft.Kiota.Serialization.Json;
 
 using TacticalHeroes.Admin.Api.DependencyInjection;
 using TacticalHeroes.Admin.Api.Generated;
+using TacticalHeroes.Admin.Api.Generated.Models;
 
 namespace TacticalHeroes.Admin.Api.UnitTests.Generated;
 
 public sealed class FileManagerRequestTests
 {
+    [Fact(DisplayName = "GetObjectValue should parse file type and status when reading file details")]
+    public void GetObjectValue_Should_ParseFileTypeAndStatus_When_ReadingFileDetails()
+    {
+        using var payload = JsonDocument.Parse("""{"type":"Avatar","status":"Ready"}""");
+        var node = new JsonParseNode(payload.RootElement);
+
+        var details = node.GetObjectValue(GetFileDetailsResponse.CreateFromDiscriminatorValue);
+
+        details.ShouldNotBeNull();
+        details.Type.ShouldBe(FileType.Avatar);
+        details.Status.ShouldBe(FileStatus.Ready);
+    }
+
     [Theory(DisplayName = "ToPostRequestInformation should serialize file and folder when creating a file")]
     [InlineData(false, "/api/v1/files")]
     [InlineData(true, "/api/v1/files/personal")]
@@ -29,7 +45,7 @@ public sealed class FileManagerRequestTests
         body.AddOrReplacePart("FolderId", "text/plain", folderId);
         if (!personal)
         {
-            body.AddOrReplacePart("Type", "text/plain", "Avatar");
+            body.AddOrReplacePart("Type", "text/plain", nameof(FileType.Avatar));
         }
 
         var request = personal

@@ -3274,7 +3274,7 @@
             "in": "query",
             "description": "",
             "schema": {
-              "type": "string"
+              "$ref": "#/components/schemas/FileType"
             }
           },
           {
@@ -3383,7 +3383,7 @@
                     "$ref": "#/components/schemas/IFormFile"
                   },
                   "Type": {
-                    "type": "string"
+                    "$ref": "#/components/schemas/FileType"
                   },
                   "UserId": {
                     "type": "string",
@@ -4366,7 +4366,7 @@
             "in": "query",
             "description": "",
             "schema": {
-              "type": "string"
+              "$ref": "#/components/schemas/FileType"
             }
           },
           {
@@ -4836,7 +4836,7 @@
             "in": "query",
             "description": "",
             "schema": {
-              "type": "string"
+              "$ref": "#/components/schemas/FileType"
             }
           },
           {
@@ -5025,7 +5025,7 @@
             }
           },
           "status": {
-            "type": "string"
+            "$ref": "#/components/schemas/UserStatus"
           },
           "roleIds": {
             "type": "array",
@@ -5267,7 +5267,7 @@
             "type": "boolean"
           },
           "status": {
-            "type": "string"
+            "$ref": "#/components/schemas/UserStatus"
           },
           "statusDisplayName": {
             "type": "string"
@@ -6005,7 +6005,7 @@
             }
           },
           "status": {
-            "type": "string"
+            "$ref": "#/components/schemas/UserStatus"
           },
           "roleIds": {
             "type": "array",
@@ -6041,7 +6041,7 @@
             "type": "boolean"
           },
           "status": {
-            "type": "string"
+            "$ref": "#/components/schemas/UserStatus"
           },
           "statusDisplayName": {
             "type": "string"
@@ -6898,7 +6898,7 @@
             "type": "string"
           },
           "type": {
-            "type": "string"
+            "$ref": "#/components/schemas/FileType"
           },
           "contentType": {
             "type": "string"
@@ -6962,7 +6962,7 @@
             "type": "string"
           },
           "allowedFileType": {
-            "type": "string"
+            "$ref": "#/components/schemas/FileType"
           },
           "userId": {
             "type": [
@@ -7108,10 +7108,10 @@
             "type": "string"
           },
           "type": {
-            "type": "string"
+            "$ref": "#/components/schemas/FileType"
           },
           "status": {
-            "type": "string"
+            "$ref": "#/components/schemas/FileStatus"
           },
           "contentType": {
             "type": [
@@ -7168,7 +7168,7 @@
             "type": "boolean"
           },
           "type": {
-            "type": "string"
+            "$ref": "#/components/schemas/FileType"
           },
           "typeDisplayName": {
             "type": "string"
@@ -7213,7 +7213,7 @@
             "type": "string"
           },
           "allowedFileType": {
-            "type": "string"
+            "$ref": "#/components/schemas/FileType"
           },
           "parentId": {
             "type": [
@@ -7250,7 +7250,7 @@
             "type": "string"
           },
           "type": {
-            "type": "string"
+            "$ref": "#/components/schemas/FileType"
           },
           "folderId": {
             "type": [
@@ -7260,7 +7260,7 @@
             "format": "uuid"
           },
           "status": {
-            "type": "string"
+            "$ref": "#/components/schemas/FileStatus"
           },
           "contentType": {
             "type": [
@@ -7330,7 +7330,7 @@
             "type": "string"
           },
           "allowedFileType": {
-            "type": "string"
+            "$ref": "#/components/schemas/FileType"
           },
           "userId": {
             "type": [
@@ -7523,7 +7523,7 @@
             "type": "string"
           },
           "type": {
-            "type": "string"
+            "$ref": "#/components/schemas/FileType"
           },
           "userId": {
             "type": [
@@ -7552,7 +7552,7 @@
             "type": "string"
           },
           "allowedFileType": {
-            "type": "string"
+            "$ref": "#/components/schemas/FileType"
           },
           "userId": {
             "type": [
@@ -7601,6 +7601,27 @@
             "type": "string"
           }
         }
+      },
+      "UserStatus": {
+        "enum": [
+          "Active",
+          "Blocked"
+        ]
+      },
+      "FileStatus": {
+        "enum": [
+          "PendingUpload",
+          "Ready",
+          "Deleting",
+          "Updating",
+          "Relocating"
+        ]
+      },
+      "FileType": {
+        "enum": [
+          "Personal",
+          "Avatar"
+        ]
       }
     },
     "securitySchemes": {

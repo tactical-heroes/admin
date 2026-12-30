@@ -1,4 +1,6 @@
-<MudSelect T="string"
+@typeparam TEnumeration where TEnumeration : struct, Enum
+
+<MudSelect T="TEnumeration?"
            Value="@Value"
            ValueChanged="ValueChanged"
            For="For"
@@ -9,10 +11,10 @@
            Disabled="Disabled"
            Error="Error"
            ErrorText="@ErrorText">
-    @foreach (IEnumeration item in Items)
+    @foreach (var item in Items)
     {
-        <MudSelectItem T="string" Value="@item.Name">
-            @item.DisplayName
+        <MudSelectItem T="TEnumeration?" Value="@item.Id">
+            @item.Name
         </MudSelectItem>
     }
 </MudSelect>

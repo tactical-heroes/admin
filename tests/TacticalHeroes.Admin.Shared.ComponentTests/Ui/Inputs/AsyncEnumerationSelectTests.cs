@@ -19,7 +19,7 @@ public sealed class AsyncEnumerationSelectTests : BunitContext
     [Fact(DisplayName = "ApplyDefaultValueAsync should select first item when default is enabled")]
     public void ApplyDefaultValueAsync_Should_SelectFirstItem_When_DefaultIsEnabled()
     {
-        string? selectedItem = null;
+        TestEnumeration? selectedItem = null;
 
         var component = Render<AsyncEnumerationSelect<TestEnumeration>>(
             parameters => parameters
@@ -29,10 +29,10 @@ public sealed class AsyncEnumerationSelectTests : BunitContext
 
         component.WaitForAssertion(() =>
         {
-            selectedItem.ShouldBe("active");
-            component.FindComponents<MudSelectItem<string>>()
+            selectedItem.ShouldBe(TestEnumeration.Active);
+            component.FindComponents<MudSelectItem<TestEnumeration?>>()
                 .Select(item => item.Instance.Value)
-                .ShouldBe(["active", "blocked"]);
+                .ShouldBe([TestEnumeration.Active, TestEnumeration.Blocked]);
         });
     }
 
@@ -42,15 +42,15 @@ public sealed class AsyncEnumerationSelectTests : BunitContext
         var component = Render<AsyncEnumerationSelect<TestEnumeration>>(
             parameters => parameters
                 .Add(select => select.Label, "Статус")
-                .Add(select => select.Value, "blocked"));
+                .Add(select => select.Value, TestEnumeration.Blocked));
 
         component.WaitForAssertion(() =>
         {
             _provider.RequestCount.ShouldBe(1);
-            component.FindComponents<MudSelectItem<string>>()
+            component.FindComponents<MudSelectItem<TestEnumeration?>>()
                 .Select(item => item.Instance.Value)
-                .ShouldBe(["active", "blocked"]);
-            component.Instance.Value.ShouldBe("blocked");
+                .ShouldBe([TestEnumeration.Active, TestEnumeration.Blocked]);
+            component.Instance.Value.ShouldBe(TestEnumeration.Blocked);
             component.Find("input").GetAttribute("value").ShouldBe("Blocked");
         });
     }
@@ -75,7 +75,7 @@ public sealed class AsyncEnumerationSelectTests : BunitContext
         component.WaitForAssertion(() =>
         {
             _provider.RequestCount.ShouldBe(2);
-            component.FindComponents<MudSelectItem<string>>().Count.ShouldBe(2);
+            component.FindComponents<MudSelectItem<TestEnumeration?>>().Count.ShouldBe(2);
         });
     }
 
@@ -86,7 +86,7 @@ public sealed class AsyncEnumerationSelectTests : BunitContext
 
         public int RequestCount { get; private set; }
 
-        public Task<Result<IReadOnlyList<TestEnumeration>>> GetAllAsync(
+        public Task<Result<IReadOnlyList<SelectOption<TestEnumeration>>>> GetAllAsync(
             CancellationToken cancellationToken)
         {
             RequestCount++;
@@ -95,21 +95,23 @@ public sealed class AsyncEnumerationSelectTests : BunitContext
             {
                 FailNextRequest = false;
                 return Task.FromResult(
-                    Result.Failure<IReadOnlyList<TestEnumeration>>(
+                    Result.Failure<IReadOnlyList<SelectOption<TestEnumeration>>>(
                         Error.Failure("Items cannot be loaded.")));
             }
 
-            IReadOnlyList<TestEnumeration> items =
+            IReadOnlyList<SelectOption<TestEnumeration>> items =
             [
-                new("active", "Active"),
-                new("blocked", "Blocked"),
+                new() { Id = TestEnumeration.Active, Name = "Active" },
+                new() { Id = TestEnumeration.Blocked, Name = "Blocked" },
             ];
 
             return Task.FromResult(Result.Success(items));
         }
     }
 
-    private sealed record TestEnumeration(
-        string Name,
-        string DisplayName) : IEnumeration;
+    private enum TestEnumeration
+    {
+        Active,
+        Blocked,
+    }
 }

@@ -1,5 +1,6 @@
 using MudBlazor;
 
+using TacticalHeroes.Admin.Api.Generated.Models;
 using TacticalHeroes.Admin.Modules.FileManager.Entities.Owners.Ui;
 
 using CreateFolder = TacticalHeroes.Admin.Modules.FileManager.Pages.CreateFolderPage.Ui.CreateFolderPage;
@@ -12,10 +13,10 @@ public sealed class CreateFolderPageTests : FolderTestContext
     public async Task ChangeType_Should_UseCurrentOwner_When_SwitchingToPersonalFiles()
     {
         var component = Render<CreateFolder>();
-        var select = component.FindComponent<MudSelect<string>>().Instance;
-        await component.InvokeAsync(() => select.ValueChanged.InvokeAsync("Avatar"));
+        var select = component.FindComponent<MudSelect<FileType?>>().Instance;
+        await component.InvokeAsync(() => select.ValueChanged.InvokeAsync(FileType.Avatar));
 
-        await component.InvokeAsync(() => select.ValueChanged.InvokeAsync("Personal"));
+        await component.InvokeAsync(() => select.ValueChanged.InvokeAsync(FileType.Personal));
 
         component.Instance.Model.UserId.ShouldBe(UserId);
         Handler.Requests.ShouldBeEmpty();
@@ -36,17 +37,17 @@ public sealed class CreateFolderPageTests : FolderTestContext
     }
 
     [Theory(DisplayName = "OnInitializedAsync should choose a permitted type when creation is scoped")]
-    [InlineData(Permissions.Avatars.Create, "Avatar")]
-    [InlineData(Permissions.PersonalFiles.CreateOwn, "Personal")]
-    public void OnInitializedAsync_Should_ChoosePermittedType_When_CreationIsScoped(string permission, string type)
+    [InlineData(Permissions.Avatars.Create, FileType.Avatar)]
+    [InlineData(Permissions.PersonalFiles.CreateOwn, FileType.Personal)]
+    public void OnInitializedAsync_Should_ChoosePermittedType_When_CreationIsScoped(string permission, FileType type)
     {
         Grant(permission);
 
         var component = Render<CreateFolder>();
 
         component.Instance.Model.AllowedFileType.ShouldBe(type);
-        component.Instance.Model.UserId.ShouldBe(type == "Avatar" ? null : UserId);
-        component.FindComponent<MudSelect<string>>().Instance.Disabled.ShouldBeTrue();
+        component.Instance.Model.UserId.ShouldBe(type == FileType.Avatar ? null : UserId);
+        component.FindComponent<MudSelect<FileType?>>().Instance.Disabled.ShouldBeTrue();
     }
 
     [Theory(DisplayName = "Submit should reject invalid names when folder name is invalid")]

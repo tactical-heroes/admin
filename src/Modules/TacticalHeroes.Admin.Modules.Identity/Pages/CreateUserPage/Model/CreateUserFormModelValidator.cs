@@ -28,8 +28,10 @@ public sealed class CreateUserFormModelValidator
             .WithMessage("Укажите пароль");
 
         RuleFor(user => user.Status)
-            .NotEmpty()
-            .WithMessage("Выберите статус");
+            .NotNull()
+            .WithMessage("Выберите статус")
+            .IsInEnum()
+            .WithMessage("Выберите допустимый статус");
 
         RuleForEach(user => user.Claims)
             .SetValidator(new ClaimValueValidator());
