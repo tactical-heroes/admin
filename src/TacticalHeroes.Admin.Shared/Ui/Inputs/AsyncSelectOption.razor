@@ -1,6 +1,5 @@
-@typeparam TId where TId : notnull
 @typeparam TValue
-@typeparam TOption where TOption : SelectOption<TId>
+@typeparam TOption where TOption : class, ISelectOption<TValue>
 @inherits CancelableComponentBase
 
 <LoadableContent Loading="IsLoading"

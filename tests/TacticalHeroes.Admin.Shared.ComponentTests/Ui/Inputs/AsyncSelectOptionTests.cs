@@ -420,14 +420,11 @@ public sealed class AsyncSelectOptionTests : BunitContext
         _source.Requests.ShouldBe([null, null]);
     }
 
-    private sealed class NullableSelect : AsyncSelectOption<Guid, Guid?, SelectOption<Guid>>
-    {
-        public NullableSelect() : base(static id => id, "Option", "No options.")
-        {
-            LoadOptionsAsync = static (_, _, _) => Task.FromResult(Result.Success<IReadOnlyList<SelectOption<Guid>>>(
-                [new() { Id = Guid.Empty, Name = "Default" }]));
-        }
-    }
+    private sealed class NullableSelect() : AsyncSelectOption<Guid?, NullableSelectOption<Guid>>(
+        static (_, _, _) => Task.FromResult(Result.Success<IReadOnlyList<NullableSelectOption<Guid>>>(
+            [new() { Id = Guid.Empty, Name = "Default" }])),
+        "Option",
+        "No options.");
 
     private sealed class FormattedSelect(TestOptionsSource source)
         : AsyncSelectOption<int, SelectOption<int>>(source.LoadAsync, "Option", "No options.")

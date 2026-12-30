@@ -6,10 +6,10 @@ using TacticalHeroes.Admin.Shared.Ui.Inputs;
 
 namespace TacticalHeroes.Admin.Modules.FileManager.Entities.Owners.Ui;
 
-public sealed class OwnerSelect : AsyncSelectOption<Guid, Guid?, OwnerSelectOption>
+public sealed class OwnerSelect : AsyncSelectOption<Guid?, OwnerSelectOption>
 {
     public OwnerSelect(OwnerOptionsApi ownerOptionsApi)
-        : base(static id => id, "ID владельца", "Пользователи не найдены.")
+        : base("ID владельца", "Пользователи не найдены.")
     {
         PreloadSelection = false;
         ShowId = true;

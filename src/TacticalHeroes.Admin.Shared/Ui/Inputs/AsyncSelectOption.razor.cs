@@ -6,15 +6,16 @@ using MudBlazor;
 
 namespace TacticalHeroes.Admin.Shared.Ui.Inputs;
 
-public abstract class AsyncSelectOption<TId, TOption>(
+public abstract partial class AsyncSelectOption<TValue, TOption>(
     string label,
     string emptyText,
     string? createHref = null,
-    string createText = "Создать")
-    : AsyncSelectOption<TId, TId, TOption>(static id => id, label, emptyText, createHref, createText)
-    where TId : notnull
-    where TOption : SelectOption<TId>
+    string createText = "Создать") : CancelableComponentBase
+    where TOption : class, ISelectOption<TValue>
 {
+    private MudAutocomplete<TValue>? _autocomplete;
+    private long _loadVersion;
+
     protected AsyncSelectOption(
         Func<string?, int, CancellationToken, Task<Result<IReadOnlyList<TOption>>>> loadAsync,
         string label,
@@ -33,43 +34,6 @@ public abstract class AsyncSelectOption<TId, TOption>(
     {
         HelperText = helperText;
     }
-
-    private static Func<string?, int, CancellationToken, Task<Result<IReadOnlyList<TOption>>>> CreateLocalSearch(
-        Func<CancellationToken, Task<Result<IReadOnlyList<TOption>>>> loadAllAsync)
-    {
-        IReadOnlyList<TOption>? catalog = null;
-        return async (search, _, cancellationToken) =>
-        {
-            if (catalog is null)
-            {
-                var result = await loadAllAsync(cancellationToken);
-                cancellationToken.ThrowIfCancellationRequested();
-                if (result.IsFailure)
-                {
-                    return result;
-                }
-
-                catalog = result.Value;
-            }
-
-            return Result.Success<IReadOnlyList<TOption>>(search is null
-                ? catalog
-                : [.. catalog.Where(option => option.Name.Contains(search, StringComparison.OrdinalIgnoreCase))]);
-        };
-    }
-}
-
-public abstract partial class AsyncSelectOption<TId, TValue, TOption>(
-    Func<TId, TValue> toValue,
-    string label,
-    string emptyText,
-    string? createHref = null,
-    string createText = "Создать") : CancelableComponentBase
-    where TId : notnull
-    where TOption : SelectOption<TId>
-{
-    private MudAutocomplete<TValue>? _autocomplete;
-    private long _loadVersion;
 
     protected Func<string?, int, CancellationToken, Task<Result<IReadOnlyList<TOption>>>> LoadOptionsAsync { get; init; } = null!;
 
@@ -202,11 +166,11 @@ public abstract partial class AsyncSelectOption<TId, TValue, TOption>(
         SearchError = result.IsFailure ? ApiErrorMessage.FromErrors(result.Errors) : null;
         Options = result.IsSuccess ? result.Value : [];
         await InvokeAsync(StateHasChanged);
-        return Options.Select(option => toValue(option.Id));
+        return Options.Select(option => option.Value);
     }
 
-    private bool Matches(TOption? option, TValue value) =>
-        option is not null && EqualityComparer<TValue>.Default.Equals(toValue(option.Id), value);
+    private static bool Matches(TOption? option, TValue value) =>
+        option is not null && EqualityComparer<TValue>.Default.Equals(option.Value, value);
 
     private TOption? FindOption(TValue value) => Options.FirstOrDefault(option => Matches(option, value));
 
@@ -235,4 +199,28 @@ public abstract partial class AsyncSelectOption<TId, TValue, TOption>(
     }
 
     protected virtual string GetOptionName(TOption option) => option.Name;
+
+    private static Func<string?, int, CancellationToken, Task<Result<IReadOnlyList<TOption>>>> CreateLocalSearch(
+        Func<CancellationToken, Task<Result<IReadOnlyList<TOption>>>> loadAllAsync)
+    {
+        IReadOnlyList<TOption>? catalog = null;
+        return async (search, _, cancellationToken) =>
+        {
+            if (catalog is null)
+            {
+                var result = await loadAllAsync(cancellationToken);
+                cancellationToken.ThrowIfCancellationRequested();
+                if (result.IsFailure)
+                {
+                    return result;
+                }
+
+                catalog = result.Value;
+            }
+
+            return Result.Success<IReadOnlyList<TOption>>(search is null
+                ? catalog
+                : [.. catalog.Where(option => option.Name.Contains(search, StringComparison.OrdinalIgnoreCase))]);
+        };
+    }
 }
