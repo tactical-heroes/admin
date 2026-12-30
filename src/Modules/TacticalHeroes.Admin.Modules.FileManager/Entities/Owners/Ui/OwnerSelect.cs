@@ -6,30 +6,25 @@ using TacticalHeroes.Admin.Shared.Ui.Inputs;
 
 namespace TacticalHeroes.Admin.Modules.FileManager.Entities.Owners.Ui;
 
-public sealed class OwnerSelect : OptionalAsyncSelectOption<Guid, OwnerSelectOption>
+public sealed class OwnerSelect : AsyncSelectOption<Guid?, OwnerSelectOption>
 {
-    private readonly OwnerOptionsApi _ownerOptionsApi;
-
     public OwnerSelect(OwnerOptionsApi ownerOptionsApi)
         : base("ID владельца", "Пользователи не найдены.")
     {
-        _ownerOptionsApi = ownerOptionsApi;
         PreloadSelection = false;
         ShowId = true;
         MaxLength = 256;
         HelperText = "Поиск по имени пользователя от 3 символов";
+        LoadOptionsAsync = async (search, limit, cancellationToken) =>
+        {
+            var result = await ownerOptionsApi.SearchAsync(search, limit, cancellationToken);
+            return result.Map(options =>
+                search is null && CurrentUserId is { } id && options.All(option => option.Id != id)
+                    ? [new() { Id = id, Name = "Я" }, .. options]
+                    : options);
+        };
     }
 
     [Parameter]
     public Guid? CurrentUserId { get; set; }
-
-    protected override async Task<Result<IReadOnlyList<OwnerSelectOption>>> LoadOptionsAsync(
-        string? search, int limit, CancellationToken cancellationToken)
-    {
-        var result = await _ownerOptionsApi.SearchAsync(search, limit, cancellationToken);
-        return result.Map(options =>
-            search is null && CurrentUserId is { } id && options.All(option => option.Id != id)
-                ? [new() { Id = id, Name = "Я" }, .. options]
-                : options);
-    }
 }

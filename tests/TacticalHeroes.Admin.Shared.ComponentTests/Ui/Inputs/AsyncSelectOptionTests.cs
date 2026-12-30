@@ -23,8 +23,8 @@ public sealed class AsyncSelectOptionTests : BunitContext
         Popovers = Render<MudPopoverProvider>();
     }
 
-    [Fact(DisplayName = "LoadOptionsAsync should use configured limits when options are requested")]
-    public async Task LoadOptionsAsync_Should_UseConfiguredLimits_When_OptionsAreRequested()
+    [Fact(DisplayName = "SearchAsync should use configured limits when options are requested")]
+    public async Task SearchAsync_Should_UseConfiguredLimits_When_OptionsAreRequested()
     {
         var component = Render<TestSelect>(parameters => parameters
             .Add(select => select.MaxItems, 1)
@@ -38,6 +38,29 @@ public sealed class AsyncSelectOptionTests : BunitContext
         autocomplete.Instance.MaxItems.ShouldBe(1);
         component.Instance.MinCharacters.ShouldBe(2);
         autocomplete.Instance.MinCharacters.ShouldBe(0);
+    }
+
+    [Fact(DisplayName = "OnParametersSetAsync should preserve selection when identifier is a string")]
+    public async Task OnParametersSetAsync_Should_PreserveSelection_When_IdentifierIsAString()
+    {
+        var component = Render<StringSelect>(parameters => parameters.Add(select => select.Value, "alpha"));
+
+        await component.WaitForAssertionAsync(() =>
+            component.FindComponent<MudAutocomplete<string>>().Find("input").GetAttribute("value").ShouldBe("Alpha"));
+
+        component.Instance.Value.ShouldBe("alpha");
+        component.Instance.SelectedOption!.Id.ShouldBe("alpha");
+    }
+
+    [Fact(DisplayName = "Render should hide creation link when create route is not configured")]
+    public async Task Render_Should_HideCreationLink_When_CreateRouteIsNotConfigured()
+    {
+        var component = Render<StringSelect>();
+
+        component.FindComponent<MudAutocomplete<string>>().Find("input").Input("missing");
+        await Popovers.WaitForAssertionAsync(() => Popovers.Markup.ShouldContain("No options."));
+
+        Popovers.FindAll("a").ShouldBeEmpty();
     }
 
     [Fact(DisplayName = "OnParametersSetAsync should load once when selected option is absent")]
@@ -268,8 +291,8 @@ public sealed class AsyncSelectOptionTests : BunitContext
         Popovers.FindAll("a").Select(link => link.GetAttribute("href")).ShouldContain("/options/create");
     }
 
-    [Fact(DisplayName = "GetOptionId should update option identifier when option is selected")]
-    public async Task GetOptionId_Should_UpdateOptionIdentifier_When_OptionIsSelected()
+    [Fact(DisplayName = "SetValueAsync should update option identifier when option is selected")]
+    public async Task SetValueAsync_Should_UpdateOptionIdentifier_When_OptionIsSelected()
     {
         var selectedOptionId = 0;
         var component = Render<TestSelect>(parameters => parameters
@@ -366,6 +389,127 @@ public sealed class AsyncSelectOptionTests : BunitContext
         _source.Requests.ShouldBe([null, null]);
     }
 
+    [Fact(DisplayName = "LoadAsync should keep the supplied name when the selected option is missing")]
+    public void LoadAsync_Should_KeepSuppliedName_When_TheSelectedOptionIsMissing()
+    {
+        var component = Render<StringSelect>(parameters => parameters
+            .Add(select => select.Value, "beta")
+            .Add(select => select.SelectedName, "Beta"));
+
+        component.Instance.SelectedOption.ShouldBeNull();
+        component.Find("input").GetAttribute("value").ShouldBe("Beta");
+    }
+
+    [Fact(DisplayName = "SearchAsync should return identifiers when options are loaded")]
+    public async Task SearchAsync_Should_ReturnIdentifiers_When_OptionsAreLoaded()
+    {
+        var component = Render<StringSelect>();
+        var picker = component.FindComponent<MudAutocomplete<string>>().Instance;
+
+        var options = await component.InvokeAsync(() => picker.SearchFunc!(null, Xunit.TestContext.Current.CancellationToken)!);
+
+        options.ShouldBe(["alpha"]);
+    }
+
+    [Fact(DisplayName = "LoadAsync should replace the previous option when the value changes")]
+    public void LoadAsync_Should_ReplacePreviousOption_When_TheValueChanges()
+    {
+        var component = Render<StringSelect>(parameters => parameters.Add(select => select.Value, "beta"));
+
+        component.Render(parameters => parameters.Add(select => select.Value, "alpha"));
+
+        component.Instance.SelectedOption!.Id.ShouldBe("alpha");
+    }
+
+    [Fact(DisplayName = "SetValueAsync should discard the previous selection when the identifier is unknown")]
+    public async Task SetValueAsync_Should_DiscardPreviousSelection_When_TheIdentifierIsUnknown()
+    {
+        var component = Render<StringSelect>(parameters => parameters.Add(select => select.Value, "alpha"));
+        var picker = component.FindComponent<MudAutocomplete<string>>().Instance;
+
+        await component.InvokeAsync(() => picker.ValueChanged.InvokeAsync("other"));
+
+        component.Instance.SelectedOption.ShouldBeNull();
+    }
+
+    [Fact(DisplayName = "GetName should ignore the supplied label when rendering another identifier")]
+    public void GetName_Should_IgnoreSuppliedLabel_When_RenderingAnotherIdentifier()
+    {
+        var component = Render<StringSelect>(parameters => parameters
+            .Add(select => select.Value, "beta")
+            .Add(select => select.SelectedName, "Beta"));
+        var picker = component.FindComponent<MudAutocomplete<string>>().Instance;
+
+        picker.ToStringFunc!("other").ShouldBeEmpty();
+    }
+
+    [Fact(DisplayName = "SetValueAsync should notify the form when a known option is selected")]
+    public async Task SetValueAsync_Should_NotifyForm_When_AKnownOptionIsSelected()
+    {
+        string? name = null;
+        var component = Render<StringSelect>(parameters => parameters
+            .Add(select => select.SelectedNameChanged, text => name = text));
+        var picker = component.FindComponent<MudAutocomplete<string>>().Instance;
+        await component.InvokeAsync(picker.OpenMenuAsync);
+
+        await component.InvokeAsync(() => picker.ValueChanged.InvokeAsync("alpha"));
+
+        name.ShouldBe("Alpha");
+    }
+
+    [Fact(DisplayName = "GetOptionName should show the option label when the default identifier is selected")]
+    public void GetOptionName_Should_ShowOptionLabel_When_TheDefaultIdentifierIsSelected()
+    {
+        var component = Render<NullableSelect>(parameters => parameters.Add(select => select.Value, Guid.Empty));
+
+        component.Instance.SelectedOption!.Id.ShouldBe(Guid.Empty);
+        component.Find("input").GetAttribute("value").ShouldBe("Default");
+    }
+
+    [Fact(DisplayName = "SetValueAsync should distinguish null from a default identifier when nullable selection is cleared")]
+    public async Task SetValueAsync_Should_DistinguishNullFromDefaultIdentifier_When_NullableSelectionIsCleared()
+    {
+        Guid? value = Guid.Empty;
+        string? name = "Default";
+        var component = Render<NullableSelect>(parameters => parameters
+            .Add(select => select.Value, value)
+            .Add(select => select.ValueChanged, id => value = id)
+            .Add(select => select.SelectedName, name)
+            .Add(select => select.SelectedNameChanged, text => name = text));
+        var picker = component.FindComponent<MudAutocomplete<Guid?>>().Instance;
+
+        await component.InvokeAsync(picker.ClearAsync);
+
+        value.ShouldBeNull();
+        name.ShouldBeNull();
+        component.Instance.SelectedOption.ShouldBeNull();
+        picker.ToStringFunc!(null).ShouldBeEmpty();
+    }
+
+    [Fact(DisplayName = "SetValueAsync should return the selected identifier when choosing from an empty field")]
+    public async Task SetValueAsync_Should_ReturnSelectedIdentifier_When_ChoosingFromAnEmptyField()
+    {
+        Guid? value = null;
+        string? name = null;
+        var component = Render<NullableSelect>(parameters => parameters
+            .Add(select => select.ValueChanged, id => value = id)
+            .Add(select => select.SelectedNameChanged, text => name = text));
+        var picker = component.FindComponent<MudAutocomplete<Guid?>>().Instance;
+        await component.InvokeAsync(picker.OpenMenuAsync);
+
+        await component.InvokeAsync(() => picker.ValueChanged.InvokeAsync(Guid.Empty));
+
+        value.ShouldBe(Guid.Empty);
+        name.ShouldBe("Default");
+        component.Instance.SelectedOption!.Id.ShouldBe(Guid.Empty);
+    }
+
+    private sealed class NullableSelect() : AsyncSelectOption<Guid?, SelectOption<Guid?>>(
+        static (_, _, _) => Task.FromResult(Result.Success<IReadOnlyList<SelectOption<Guid?>>>(
+            [new() { Id = Guid.Empty, Name = "Default" }])),
+        "Option",
+        "No options.");
+
     private sealed class FormattedSelect(TestOptionsSource source)
         : AsyncSelectOption<int, SelectOption<int>>(source.LoadAsync, "Option", "No options.")
     {
@@ -374,17 +518,16 @@ public sealed class AsyncSelectOptionTests : BunitContext
 
     private sealed class LocalSelect(TestOptionsSource source)
         : AsyncSelectOption<int, SelectOption<int>>(
-            cancellationToken => source.LoadAsync(null, int.MaxValue, cancellationToken),
-            "Option",
-            "No options.");
+            cancellationToken => source.LoadAsync(null, int.MaxValue, cancellationToken), "Option", "No options.");
+
+    private sealed class StringSelect() : AsyncSelectOption<string, SelectOption<string>>(
+        (search, _, _) => Task.FromResult(Result.Success<IReadOnlyList<SelectOption<string>>>(
+            search is null ? [new() { Id = "alpha", Name = "Alpha" }] : [])),
+        "Option",
+        "No options.");
 
     private sealed class TestSelect(TestOptionsSource source)
-        : AsyncSelectOption<int, SelectOption<int>>(
-            source.LoadAsync,
-            "Вариант",
-            "Варианты не найдены.",
-            "/options/create",
-            "Создать вариант");
+        : AsyncSelectOption<int, SelectOption<int>>(source.LoadAsync, "Вариант", "Варианты не найдены.", "/options/create", "Создать вариант");
 
     private sealed class TestOptionsSource
     {

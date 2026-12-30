@@ -32,8 +32,8 @@ public sealed class FolderSelectTests : FolderTestContext
         component.Instance.Model.ParentName.ShouldBe("Papers");
     }
 
-    [Fact(DisplayName = "LoadOptionsAsync should scope search and exclude self when loading parents")]
-    public async Task LoadOptionsAsync_Should_ScopeSearchAndExcludeSelf_When_LoadingParents()
+    [Fact(DisplayName = "SearchAsync should scope search and exclude self when loading parents")]
+    public async Task SearchAsync_Should_ScopeSearchAndExcludeSelf_When_LoadingParents()
     {
         var component = Render<UpdateFolder>(parameters => parameters.Add(page => page.Id, FolderId));
         var parent = ParentPicker(component);

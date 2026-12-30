@@ -1,5 +1,5 @@
-@typeparam TValue
-@typeparam TOption where TOption : class
+@typeparam TId
+@typeparam TOption where TOption : SelectOption<TId>
 @inherits CancelableComponentBase
 
 <LoadableContent Loading="IsLoading"
@@ -8,7 +8,7 @@
                  LoadingHeight="56px">
     <ChildContent>
         <MudAutocomplete @ref="_autocomplete"
-                         T="TValue"
+                         T="TId"
                          Value="@Value"
                          ValueChanged="SetValueAsync"
                          For="For"
@@ -30,9 +30,9 @@
                          Error="Error"
                          ErrorText="@ErrorText">
             <ItemTemplate Context="id">
-                @if (ShowId && FindOption(id) is { } option)
+                @if (ShowId)
                 {
-                    <MudText Typo="Typo.body2">@GetOptionName(option)</MudText>
+                    <MudText Typo="Typo.body2">@Options.FirstOrDefault(option => EqualityComparer<TId>.Default.Equals(option.Id, id))?.Name</MudText>
                     <MudText Typo="Typo.caption">@id</MudText>
                 }
                 else

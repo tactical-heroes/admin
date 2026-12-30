@@ -6,16 +6,19 @@ using TacticalHeroes.Admin.Shared.Ui.Inputs;
 
 namespace TacticalHeroes.Admin.Modules.FileManager.Entities.Folders.Ui;
 
-public sealed class FolderSelect : OptionalAsyncSelectOption<Guid, FolderSelectOption>
+public sealed class FolderSelect : AsyncSelectOption<Guid?, FolderSelectOption>
 {
-    private readonly FolderOptionsApi _folderOptionsApi;
-
     public FolderSelect(FolderOptionsApi folderOptionsApi)
         : base("Родительская папка", "Папки не найдены.")
     {
-        _folderOptionsApi = folderOptionsApi;
         PreloadSelection = false;
         MaxLength = 255;
+        LoadOptionsAsync = async (search, limit, cancellationToken) =>
+        {
+            var result = await folderOptionsApi.SearchAsync(search, limit, AllowedFileType, UserId, cancellationToken);
+            return result.Map(IReadOnlyList<FolderSelectOption> (options) =>
+                [.. options.Where(option => option.Id != ExcludedId)]);
+        };
     }
 
     [Parameter, EditorRequired]
@@ -26,12 +29,4 @@ public sealed class FolderSelect : OptionalAsyncSelectOption<Guid, FolderSelectO
 
     [Parameter]
     public Guid? ExcludedId { get; set; }
-
-    protected override async Task<Result<IReadOnlyList<FolderSelectOption>>> LoadOptionsAsync(
-        string? search, int limit, CancellationToken cancellationToken)
-    {
-        var result = await _folderOptionsApi.SearchAsync(search, limit, AllowedFileType, UserId, cancellationToken);
-        return result.Map(IReadOnlyList<FolderSelectOption> (options) =>
-            [.. options.Where(option => option.Id != ExcludedId)]);
-    }
 }
