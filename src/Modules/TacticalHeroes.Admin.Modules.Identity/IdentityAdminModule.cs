@@ -34,12 +34,12 @@ public static class IdentityAdminModule
                     "Роли",
                     IdentityRoutes.Roles,
                     Icons.Material.Filled.Security,
-                    Permissions.Roles.Read),
+                    [Permissions.Roles.Read]),
                 new(
                     "Пользователи",
                     IdentityRoutes.Users,
                     Icons.Material.Filled.Group,
-                    Permissions.Users.Read),
+                    [Permissions.Users.Read]),
             ]),
     ];
 

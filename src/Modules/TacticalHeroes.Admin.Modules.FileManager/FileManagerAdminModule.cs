@@ -28,10 +28,16 @@ public static class FileManagerAdminModule
 
     public static IReadOnlyList<AdminNavigationGroup> NavigationGroups { get; } =
     [
-        new("Файловый менеджер",
-        [
-            new("Папки", FileManagerRoutes.Folders, Icons.Material.Filled.Folder, ReadPermissions),
-        ]),
+        new(
+            "Файловый менеджер",
+            [
+                new(
+                    "Папки",
+                    FileManagerRoutes.Folders,
+                    Icons.Material.Filled.Folder,
+                    ReadPermissions,
+                    PermissionMatch.Any),
+            ]),
     ];
 
     public static IServiceCollection AddFileManagerAdminModule(

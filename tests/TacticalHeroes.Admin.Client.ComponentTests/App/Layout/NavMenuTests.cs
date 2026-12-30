@@ -8,17 +8,22 @@ namespace TacticalHeroes.Admin.Client.ComponentTests.App.Layout;
 
 public sealed class NavMenuTests : ClientComponentTestContext
 {
-    [Fact(DisplayName = "VisibleGroups should filter resources and modules when permissions are limited")]
-    public void VisibleGroups_Should_FilterResourcesAndModules_When_PermissionsAreLimited()
+    [Theory(DisplayName = "VisibleGroups should filter resources and modules when permissions are limited")]
+    [InlineData("compendium.factions.read", "/factions")]
+    [InlineData("identity.users.read", "/users")]
+    [InlineData("file-manager.avatars.read", "/folders")]
+    [InlineData("file-manager.personal-files.read.own", "/folders")]
+    [InlineData("file-manager.personal-files.read.all", "/folders")]
+    public void VisibleGroups_Should_FilterResourcesAndModules_When_PermissionsAreLimited(string permission, string href)
     {
         var authorization = AddAuthorization();
         authorization.SetAuthorized("Reader");
-        authorization.SetClaims(new System.Security.Claims.Claim("permission", "compendium.factions.read"));
+        authorization.SetClaims(new System.Security.Claims.Claim("permission", permission));
 
         var component = Render<NavMenu>();
 
         component.FindAll("details").Count.ShouldBe(1);
-        component.FindAll("a").Select(link => link.GetAttribute("href")).ShouldBe(["/", "/factions"]);
+        component.FindAll("a").Select(link => link.GetAttribute("href")).ShouldBe(["/", href]);
         authorization.SetClaims(new System.Security.Claims.Claim("section", "identity"));
         component.WaitForAssertion(() => component.FindAll("details").ShouldBeEmpty());
     }
@@ -36,7 +41,7 @@ public sealed class NavMenuTests : ClientComponentTestContext
         var authorization = AddAuthorization();
         authorization.SetAuthorized("Administrator");
         authorization.SetClaims([.. AdminModules.NavigationGroups.SelectMany(group => group.Items)
-            .SelectMany(item => item.AnyOfPermissions)
+            .SelectMany(item => item.Permissions)
             .Select(permission => new System.Security.Claims.Claim("permission", permission))]);
         Services.GetRequiredService<NavigationManager>().NavigateTo(path);
 

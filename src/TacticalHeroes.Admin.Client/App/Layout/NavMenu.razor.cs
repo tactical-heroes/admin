@@ -14,7 +14,7 @@ public partial class NavMenu(NavigationManager navigation)
             .Select(group => group with
             {
                 Items = [.. group.Items.Where(item =>
-                    user.HasPermissions(item.AnyOfPermissions, PermissionMatch.Any))]
+                    user.HasPermissions(item.Permissions, item.PermissionMatch))]
             })
             .Where(group => group.Items.Count > 0);
 
