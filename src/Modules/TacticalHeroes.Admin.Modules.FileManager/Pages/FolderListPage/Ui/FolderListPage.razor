@@ -11,15 +11,14 @@
 <PageHeader Title="Папки"
             Subtitle="Управление папками для файлов">
     <Actions>
-        @if (Access.CanCreateAvatars || Access.CanCreatePersonal)
-        {
+        <PermissionView Permissions="CreatePermissions" Match="PermissionMatch.Any">
             <MudButton Href="@FileManagerRoutes.CreateFolder"
                        Variant="Variant.Filled"
                        Color="Color.Primary"
                        StartIcon="@Icons.Material.Filled.Add">
                 Добавить папку
             </MudButton>
-        }
+        </PermissionView>
     </Actions>
 </PageHeader>
 
@@ -64,7 +63,7 @@
                         </MudSelect>
                     </MudItem>
                 }
-                @if (Access.ReadAll && FilterDraft.AllowedFileType == FolderTypes.Personal)
+                @if (User.HasPermission(Permissions.PersonalFiles.ReadAll) && FilterDraft.AllowedFileType == FolderTypes.Personal)
                 {
                     <MudItem xs="12" sm="6">
                         <MudTextField T="Guid?"
@@ -112,7 +111,7 @@
                                    Size="Size.Small"
                                    Disabled="IsLoading"
                                    aria-label="Редактировать папку" />
-                    @if (Access.CanDelete(context.Item.AllowedFileType, LoadedFilter?.UserId))
+                    @if (User.CanDeleteFolder(context.Item.AllowedFileType, LoadedFilter?.UserId))
                     {
                         <EntityDeleteButton TKey="Guid"
                                             EntityId="context.Item.Id"

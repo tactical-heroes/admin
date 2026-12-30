@@ -18,8 +18,11 @@ public static class FileManagerAdminModule
     public const string ReadFolders = "ReadFolders";
     public const string CreateFolders = "CreateFolders";
 
-    private static readonly string[] ReadPermissions =
+    internal static IReadOnlyList<string> ReadPermissions { get; } =
         [Permissions.Avatars.Read, Permissions.PersonalFiles.ReadOwn, Permissions.PersonalFiles.ReadAll];
+
+    internal static IReadOnlyList<string> CreatePermissions { get; } =
+        [Permissions.Avatars.Create, Permissions.PersonalFiles.CreateOwn, Permissions.PersonalFiles.CreateAll];
 
     public static Assembly Assembly { get; } = typeof(FileManagerAdminModule).Assembly;
 
@@ -40,8 +43,7 @@ public static class FileManagerAdminModule
             options.AddPolicy(ReadFolders, policy => policy.RequireAuthenticatedUser()
                 .RequireClaim(PermissionAccess.ClaimType, ReadPermissions));
             options.AddPolicy(CreateFolders, policy => policy.RequireAuthenticatedUser()
-                .RequireClaim(PermissionAccess.ClaimType, Permissions.Avatars.Create,
-                    Permissions.PersonalFiles.CreateOwn, Permissions.PersonalFiles.CreateAll));
+                .RequireClaim(PermissionAccess.ClaimType, CreatePermissions));
         });
         services.AddScoped<FolderListApi>();
         services.AddScoped<CreateFolderApi>();

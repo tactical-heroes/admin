@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using System.Web;
 
 using Microsoft.AspNetCore.Components.Web;
@@ -26,6 +27,29 @@ public sealed class FolderListPageTests : FolderTestContext
         HttpUtility.ParseQueryString(Handler.Requests.Single().Query)["allowedFileType"].ShouldBe(type);
         component.FindAll("a[href='/folders/new']").ShouldBeEmpty();
         component.FindAll("[aria-label='Удалить папку']").ShouldBeEmpty();
+    }
+
+    [Theory(DisplayName = "Render should check the current user when creation is scoped")]
+    [InlineData(Permissions.Avatars.Create, false, true)]
+    [InlineData(Permissions.PersonalFiles.CreateAll, false, true)]
+    [InlineData(Permissions.PersonalFiles.CreateOwn, false, false)]
+    [InlineData(Permissions.PersonalFiles.CreateOwn, true, true)]
+    public void Render_Should_CheckCurrentUser_When_CreationIsScoped(string permission, bool hasUserId, bool visible)
+    {
+        if (hasUserId)
+        {
+            Grant(Permissions.PersonalFiles.ReadOwn, permission);
+        }
+        else
+        {
+            Authorization.SetClaims(
+                new Claim("permission", Permissions.PersonalFiles.ReadOwn), new Claim("permission", permission));
+        }
+
+        var component = Render<FolderList>();
+
+        component.WaitForAssertion(() => component.Markup.ShouldContain("Letters"));
+        component.FindAll("a[href='/folders/new']").Count.ShouldBe(visible ? 1 : 0);
     }
 
     [Fact(DisplayName = "Render should restore filters and link parents when opened from url")]

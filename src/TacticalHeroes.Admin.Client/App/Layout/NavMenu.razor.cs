@@ -13,8 +13,8 @@ public partial class NavMenu(NavigationManager navigation)
         AdminModules.NavigationGroups
             .Select(group => group with
             {
-                Items = [.. group.Items.Where(item => item.AnyOfPermissions.Any(
-                    permission => PermissionAccess.HasPermission(user, permission)))]
+                Items = [.. group.Items.Where(item =>
+                    user.HasPermissions(item.AnyOfPermissions, PermissionMatch.Any))]
             })
             .Where(group => group.Items.Count > 0);
 

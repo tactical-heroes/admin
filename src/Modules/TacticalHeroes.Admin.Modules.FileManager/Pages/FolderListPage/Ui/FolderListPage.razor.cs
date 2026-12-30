@@ -1,9 +1,12 @@
+using System.Security.Claims;
+
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
 
 using TacticalHeroes.Admin.Modules.FileManager.Entities.Folders.Model;
 using TacticalHeroes.Admin.Modules.FileManager.Pages.FolderListPage.Api;
 using TacticalHeroes.Admin.Modules.FileManager.Pages.FolderListPage.Model;
+using TacticalHeroes.Admin.Shared.Authorization;
 
 namespace TacticalHeroes.Admin.Modules.FileManager.Pages.FolderListPage.Ui;
 
@@ -25,9 +28,14 @@ public partial class FolderListPage(
     [SupplyParameterFromQuery]
     public Guid? UserId { get; set; }
 
-    private FolderAccess Access { get; set; } = new(new());
+    private ClaimsPrincipal User { get; set; } = new();
 
-    private bool MultipleTypes => Access.ReadAvatars && Access.ReadPersonal;
+    private IReadOnlyList<string> CreatePermissions => User.CurrentUserId.HasValue
+        ? FileManagerAdminModule.CreatePermissions
+        : [Permissions.Avatars.Create, Permissions.PersonalFiles.CreateAll];
+
+    private bool MultipleTypes => User.HasPermission(Permissions.Avatars.Read) &&
+        (User.HasPermission(Permissions.PersonalFiles.ReadAll) || User.HasPermission(Permissions.PersonalFiles.ReadOwn));
 
     private string? FilterType
     {
@@ -38,7 +46,7 @@ public partial class FolderListPage(
                 return AllowedFileType;
             }
 
-            return Access.ReadAvatars ? FolderTypes.Avatar : FolderTypes.Personal;
+            return User.HasPermission(Permissions.Avatars.Read) ? FolderTypes.Avatar : FolderTypes.Personal;
         }
     }
 
@@ -46,12 +54,12 @@ public partial class FolderListPage(
     {
         Search = Search?.Trim(),
         AllowedFileType = FilterType,
-        UserId = FilterType == FolderTypes.Personal && Access.ReadAll ? UserId : null,
+        UserId = FilterType == FolderTypes.Personal && User.HasPermission(Permissions.PersonalFiles.ReadAll) ? UserId : null,
     };
 
     protected override async Task OnInitializedAsync()
     {
-        Access = new((await authentication.GetAuthenticationStateAsync()).User);
+        User = (await authentication.GetAuthenticationStateAsync()).User;
     }
 
     private void ApplySearch()

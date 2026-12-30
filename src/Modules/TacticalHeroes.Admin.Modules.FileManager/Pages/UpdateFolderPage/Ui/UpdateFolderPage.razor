@@ -47,12 +47,12 @@
                                    Variant="Variant.Outlined"
                                    Error="@Errors.HasError(nameof(UpdateFolderFormModel.AllowedFileType))"
                                    ErrorText="@Errors.GetError(nameof(UpdateFolderFormModel.AllowedFileType))"
-                                   Disabled="@(IsSaving || !CanEdit || !Access.CanUpdatePersonal || !Access.CanUpdateAvatars)">
-                            @if (Access.CanUpdatePersonal || Model.AllowedFileType == FolderTypes.Personal)
+                                   Disabled="@(IsSaving || !CanEdit || !User.CanUpdatePersonalFolders || !User.HasPermission(Permissions.Avatars.Update))">
+                            @if (User.CanUpdatePersonalFolders || Model.AllowedFileType == FolderTypes.Personal)
                             {
                                 <MudSelectItem Value="@FolderTypes.Personal">Личные файлы</MudSelectItem>
                             }
-                            @if (Access.CanUpdateAvatars || Model.AllowedFileType == FolderTypes.Avatar)
+                            @if (User.HasPermission(Permissions.Avatars.Update) || Model.AllowedFileType == FolderTypes.Avatar)
                             {
                                 <MudSelectItem Value="@FolderTypes.Avatar">Аватары</MudSelectItem>
                             }
@@ -61,15 +61,15 @@
                     @if (Model.AllowedFileType == FolderTypes.Personal)
                     {
                         <MudItem xs="12" md="6">
-                            @if (Access.ReadUsers)
+                            @if (User.HasPermission(Permissions.ReadUsers))
                             {
                                 <OwnerSelect Value="Model.UserId"
                                              ValueChanged="ChangeOwner"
                                              For="@(() => Model.UserId)"
-                                             CurrentUserId="Access.CurrentUserId"
+                                             CurrentUserId="User.CurrentUserId"
                                              Error="@Errors.HasError(nameof(UpdateFolderFormModel.UserId))"
                                              ErrorText="@Errors.GetError(nameof(UpdateFolderFormModel.UserId))"
-                                             Disabled="@(IsSaving || !CanEdit || !Access.CanChangeOwner)" />
+                                             Disabled="@(IsSaving || !CanEdit || !User.HasPermission(Permissions.PersonalFiles.UpdateAll))" />
                             }
                             else
                             {
@@ -79,7 +79,7 @@
                                               For="@(() => Model.UserId)"
                                               Error="@Errors.HasError(nameof(UpdateFolderFormModel.UserId))"
                                               ErrorText="@Errors.GetError(nameof(UpdateFolderFormModel.UserId))"
-                                              Disabled="@(IsSaving || !CanEdit || !Access.CanChangeOwner)" />
+                                              Disabled="@(IsSaving || !CanEdit || !User.HasPermission(Permissions.PersonalFiles.UpdateAll))" />
                             }
                         </MudItem>
                     }
@@ -93,7 +93,7 @@
                                       ExcludedId="Id"
                                       Error="@Errors.HasError(nameof(UpdateFolderFormModel.ParentId))"
                                       ErrorText="@Errors.GetError(nameof(UpdateFolderFormModel.ParentId))"
-                                      Disabled="@(IsSaving || !CanEdit || !Access.CanRead(Model.AllowedFileType, Model.UserId) ||
+                                      Disabled="@(IsSaving || !CanEdit || !User.CanReadFolder(Model.AllowedFileType, Model.UserId) ||
                                           (Model.AllowedFileType == FolderTypes.Personal && !Model.UserId.HasValue))" />
                     </MudItem>
                 </MudGrid>

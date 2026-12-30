@@ -4,6 +4,8 @@ public static class Permissions
 {
     public const string Code = "file-manager";
 
+    internal const string ReadUsers = "identity.users.read";
+
     public static class Avatars
     {
         public const string ResourceCode = "avatars";

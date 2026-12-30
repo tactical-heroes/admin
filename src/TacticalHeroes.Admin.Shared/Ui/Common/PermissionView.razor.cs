@@ -14,6 +14,9 @@ public partial class PermissionView
     public IReadOnlyCollection<string> Permissions { get; set; } = [];
 
     [Parameter]
+    public PermissionMatch Match { get; set; } = PermissionMatch.All;
+
+    [Parameter]
     public RenderFragment? ChildContent { get; set; }
 
     private bool _allowed;
@@ -21,10 +24,15 @@ public partial class PermissionView
     protected override async Task OnParametersSetAsync()
     {
         _allowed = false;
-        if (AuthenticationState is not null && Permissions.Count > 0)
+        if (AuthenticationState is not { } authenticationState || Permissions.Count == 0)
         {
-            var state = await AuthenticationState;
-            _allowed = Permissions.All(permission => PermissionAccess.HasPermission(state.User, permission));
+            return;
+        }
+
+        var state = await authenticationState;
+        if (authenticationState == AuthenticationState)
+        {
+            _allowed = state.User.HasPermissions(Permissions, Match);
         }
     }
 }

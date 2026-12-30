@@ -1,3 +1,5 @@
+using System.Security.Claims;
+
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
 
@@ -6,6 +8,7 @@ using MudBlazor;
 using TacticalHeroes.Admin.Modules.FileManager.Entities.Folders.Model;
 using TacticalHeroes.Admin.Modules.FileManager.Pages.CreateFolderPage.Api;
 using TacticalHeroes.Admin.Modules.FileManager.Pages.CreateFolderPage.Model;
+using TacticalHeroes.Admin.Shared.Authorization;
 
 namespace TacticalHeroes.Admin.Modules.FileManager.Pages.CreateFolderPage.Ui;
 
@@ -21,20 +24,22 @@ public partial class CreateFolderPage(
         snackbar,
         navigation)
 {
-    private FolderAccess Access { get; set; } = new(new());
+    private ClaimsPrincipal User { get; set; } = new();
 
-    protected override Func<Guid, string> SuccessRoute => Access.CanRead(Model.AllowedFileType, Model.UserId)
+    protected override Func<Guid, string> SuccessRoute => User.CanReadFolder(Model.AllowedFileType, Model.UserId)
         ? base.SuccessRoute
-        : _ => Access.ReadAvatars || Access.ReadPersonal ? FileManagerRoutes.Folders : "/";
+        : _ => User.HasPermissions(FileManagerAdminModule.ReadPermissions, PermissionMatch.Any)
+            ? FileManagerRoutes.Folders
+            : "/";
 
     protected override async Task OnInitializedAsync()
     {
-        Access = new((await authentication.GetAuthenticationStateAsync()).User);
+        User = (await authentication.GetAuthenticationStateAsync()).User;
         if (string.IsNullOrEmpty(Model.AllowedFileType))
         {
-            bool personal = Access.CanCreatePersonal;
+            bool personal = User.CanCreatePersonalFolders;
             Model.AllowedFileType = personal ? FolderTypes.Personal : FolderTypes.Avatar;
-            Model.UserId = personal ? Access.CurrentUserId : null;
+            Model.UserId = personal ? User.CurrentUserId : null;
         }
     }
 
@@ -43,7 +48,7 @@ public partial class CreateFolderPage(
         if (Model.AllowedFileType != type)
         {
             Model.AllowedFileType = type;
-            Model.UserId = type == FolderTypes.Personal ? Access.CurrentUserId : null;
+            Model.UserId = type == FolderTypes.Personal ? User.CurrentUserId : null;
             Model.ParentId = null;
             Model.ParentName = null;
         }
