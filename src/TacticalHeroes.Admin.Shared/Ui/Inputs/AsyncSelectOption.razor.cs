@@ -39,7 +39,7 @@ public abstract partial class AsyncSelectOption<TId, TOption>(
 
     protected bool PreloadSelection { get; init; } = true;
 
-    protected bool ShowId { get; init; }
+    protected IReadOnlyDictionary<string, object>? AutocompleteAttributes { get; init; }
 
     private string Label { get; } = label;
 
@@ -178,11 +178,11 @@ public abstract partial class AsyncSelectOption<TId, TOption>(
         await SelectedNameChanged.InvokeAsync(SelectedOption?.Name);
     }
 
-    private string GetName(TId id)
+    protected virtual string GetName(TId id)
     {
-        if (id is null || ShowId)
+        if (id is null)
         {
-            return id?.ToString() ?? string.Empty;
+            return string.Empty;
         }
 
         var option = SelectedOption is not null && EqualityComparer<TId>.Default.Equals(SelectedOption.Id, id)

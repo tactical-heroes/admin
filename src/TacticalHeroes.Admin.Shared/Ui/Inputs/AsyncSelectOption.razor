@@ -8,6 +8,7 @@
                  LoadingHeight="56px">
     <ChildContent>
         <MudAutocomplete @ref="_autocomplete"
+                         @attributes="AutocompleteAttributes"
                          T="TId"
                          Value="@Value"
                          ValueChanged="SetValueAsync"
@@ -29,17 +30,6 @@
                          Disabled="Disabled"
                          Error="Error"
                          ErrorText="@ErrorText">
-            <ItemTemplate Context="id">
-                @if (ShowId)
-                {
-                    <MudText Typo="Typo.body2">@Options.FirstOrDefault(option => EqualityComparer<TId>.Default.Equals(option.Id, id))?.Name</MudText>
-                    <MudText Typo="Typo.caption">@id</MudText>
-                }
-                else
-                {
-                    @GetName(id)
-                }
-            </ItemTemplate>
             <NoItemsTemplate>
                 @if (SearchError is null && !IsSearchTooShort)
                 {

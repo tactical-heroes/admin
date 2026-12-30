@@ -1,5 +1,7 @@
 using System.Web;
 
+using Microsoft.AspNetCore.Components.Web;
+
 using MudBlazor;
 
 using TacticalHeroes.Admin.Modules.FileManager.Entities.Owners.Ui;
@@ -31,10 +33,28 @@ public sealed class OwnerSelectTests : FolderTestContext
 
         await component.InvokeAsync(picker.OpenMenuAsync);
 
-        Popovers.WaitForAssertion(() => Popovers.Markup.ShouldContain("north-reader"));
+        Popovers.WaitForAssertion(() => Popovers.FindAll(".mud-list-item")
+            .Select(item => item.TextContent.Trim()).ShouldBe(["Я", "north-reader"]));
         Handler.Requests.Select(request => request.AbsolutePath)
             .ShouldBe(["/api/v1/folders/" + FolderId, "/api/v1/users/select-options"]);
         owner.Find("input").GetAttribute("value").ShouldBe(OwnerId.ToString());
+    }
+
+    [Fact(DisplayName = "GetName should keep the ID in the field when a user is selected by name")]
+    public async Task GetName_Should_KeepIdInField_When_AUserIsSelectedByName()
+    {
+        var component = Render<UpdateFolder>(parameters => parameters.Add(page => page.Id, FolderId));
+        var owner = component.FindComponent<OwnerSelect>();
+        var picker = owner.FindComponent<MudAutocomplete<Guid?>>().Instance;
+        await component.InvokeAsync(picker.OpenMenuAsync);
+
+        await Popovers.FindAll(".mud-list-item").Single(item => item.TextContent.Trim() == "Я").ClickAsync(new MouseEventArgs());
+
+        component.Instance.Model.UserId.ShouldBe(UserId);
+        owner.Find("input").GetAttribute("value").ShouldBe(UserId.ToString());
+        await component.InvokeAsync(picker.OpenMenuAsync);
+        Popovers.FindAll(".mud-list-item").Select(item => item.TextContent.Trim()).ShouldBe(["Я", "north-reader"]);
+        owner.Find("input").GetAttribute("value").ShouldBe(UserId.ToString());
     }
 
     [Fact(DisplayName = "SetValueAsync should clear owner and parent when owner selection is cleared")]
