@@ -40,6 +40,37 @@ public sealed class AsyncSelectOptionTests : BunitContext
         autocomplete.Instance.MinCharacters.ShouldBe(0);
     }
 
+    [Fact(DisplayName = "FindOption should resolve a nonnullable identifier when selected value is nullable")]
+    public void FindOption_Should_ResolveNonnullableIdentifier_When_SelectedValueIsNullable()
+    {
+        var component = Render<NullableSelect>(parameters => parameters.Add(select => select.Value, Guid.Empty));
+
+        Guid id = component.Instance.SelectedOption!.Id;
+
+        id.ShouldBe(Guid.Empty);
+        component.Find("input").GetAttribute("value").ShouldBe("Default");
+    }
+
+    [Fact(DisplayName = "Matches should distinguish null from a default identifier when nullable selection is cleared")]
+    public async Task Matches_Should_DistinguishNullFromDefaultIdentifier_When_NullableSelectionIsCleared()
+    {
+        Guid? value = Guid.Empty;
+        string? name = "Default";
+        var component = Render<NullableSelect>(parameters => parameters
+            .Add(select => select.Value, value)
+            .Add(select => select.ValueChanged, id => value = id)
+            .Add(select => select.SelectedName, name)
+            .Add(select => select.SelectedNameChanged, text => name = text));
+        var picker = component.FindComponent<MudAutocomplete<Guid?>>().Instance;
+
+        await component.InvokeAsync(picker.ClearAsync);
+
+        value.ShouldBeNull();
+        name.ShouldBeNull();
+        component.Instance.SelectedOption.ShouldBeNull();
+        picker.ToStringFunc!(null).ShouldBeEmpty();
+    }
+
     [Fact(DisplayName = "OnParametersSetAsync should preserve selection when identifier is a string")]
     public async Task OnParametersSetAsync_Should_PreserveSelection_When_IdentifierIsAString()
     {
@@ -387,6 +418,15 @@ public sealed class AsyncSelectOptionTests : BunitContext
         _source.Requests.ShouldBe([null]);
         Render<LocalSelect>(parameters => parameters.Add(select => select.Value, 1));
         _source.Requests.ShouldBe([null, null]);
+    }
+
+    private sealed class NullableSelect : AsyncSelectOption<Guid, Guid?, SelectOption<Guid>>
+    {
+        public NullableSelect() : base(static id => id, "Option", "No options.")
+        {
+            LoadOptionsAsync = static (_, _, _) => Task.FromResult(Result.Success<IReadOnlyList<SelectOption<Guid>>>(
+                [new() { Id = Guid.Empty, Name = "Default" }]));
+        }
     }
 
     private sealed class FormattedSelect(TestOptionsSource source)

@@ -37,6 +37,21 @@ public sealed class OwnerSelectTests : FolderTestContext
         owner.Find("input").GetAttribute("value").ShouldBe(OwnerId.ToString());
     }
 
+    [Fact(DisplayName = "SetValueAsync should clear owner and parent when owner selection is cleared")]
+    public async Task SetValueAsync_Should_ClearOwnerAndParent_When_OwnerSelectionIsCleared()
+    {
+        var component = Render<UpdateFolder>(parameters => parameters.Add(page => page.Id, FolderId));
+        var picker = component.FindComponent<OwnerSelect>().FindComponent<MudAutocomplete<Guid?>>().Instance;
+        component.Instance.Model.UserId.ShouldBe(OwnerId);
+        component.Instance.Model.ParentId.ShouldBe(ParentId);
+
+        await component.InvokeAsync(picker.ClearAsync);
+
+        component.Instance.Model.UserId.ShouldBeNull();
+        component.Instance.Model.ParentId.ShouldBeNull();
+        component.Instance.Model.ParentName.ShouldBeNull();
+    }
+
     [Fact(DisplayName = "SearchAsync should filter by user name when searching owners")]
     public async Task SearchAsync_Should_FilterByUserName_When_SearchingOwners()
     {

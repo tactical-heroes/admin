@@ -6,10 +6,10 @@ using TacticalHeroes.Admin.Shared.Ui.Inputs;
 
 namespace TacticalHeroes.Admin.Modules.FileManager.Entities.Folders.Ui;
 
-public sealed class FolderSelect : AsyncSelectOption<Guid?, FolderSelectOption>
+public sealed class FolderSelect : AsyncSelectOption<Guid, Guid?, FolderSelectOption>
 {
     public FolderSelect(FolderOptionsApi folderOptionsApi)
-        : base("Родительская папка", "Папки не найдены.")
+        : base(static id => id, "Родительская папка", "Папки не найдены.")
     {
         PreloadSelection = false;
         MaxLength = 255;

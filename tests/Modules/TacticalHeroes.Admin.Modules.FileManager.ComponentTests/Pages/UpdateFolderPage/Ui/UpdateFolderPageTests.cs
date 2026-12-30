@@ -55,7 +55,9 @@ public sealed class UpdateFolderPageTests : FolderTestContext
         component.Find("input").Change("Notes");
         var parent = ParentPicker(component);
         component.Instance.Model.ParentName.ShouldBe("Papers");
-        await component.InvokeAsync(() => parent.ValueChanged.InvokeAsync(null));
+        await component.InvokeAsync(parent.ClearAsync);
+        component.Instance.Model.ParentId.ShouldBeNull();
+        component.Instance.Model.ParentName.ShouldBeNull();
 
         component.Find(".submit-action").Click();
 
