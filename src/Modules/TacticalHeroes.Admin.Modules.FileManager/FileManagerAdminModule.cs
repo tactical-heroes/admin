@@ -38,13 +38,8 @@ public static class FileManagerAdminModule
         this IServiceCollection services)
     {
         services.AddPermissionPolicies(Permissions.All);
-        services.AddAuthorizationCore(options =>
-        {
-            options.AddPolicy(ReadFolders, policy => policy.RequireAuthenticatedUser()
-                .RequireClaim(PermissionAccess.ClaimType, ReadPermissions));
-            options.AddPolicy(CreateFolders, policy => policy.RequireAuthenticatedUser()
-                .RequireClaim(PermissionAccess.ClaimType, CreatePermissions));
-        });
+        services.AddPermissionPolicy(ReadFolders, ReadPermissions, PermissionMatch.Any);
+        services.AddPermissionPolicy(CreateFolders, CreatePermissions, PermissionMatch.Any);
         services.AddScoped<FolderListApi>();
         services.AddScoped<CreateFolderApi>();
         services.AddScoped<UpdateFolderApi>();

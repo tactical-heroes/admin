@@ -52,4 +52,20 @@ public static class PermissionAccess
 
         return services;
     }
+
+    public static IServiceCollection AddPermissionPolicy(
+        this IServiceCollection services,
+        string policyName,
+        IReadOnlyCollection<string> permissions,
+        PermissionMatch match)
+    {
+        services.AddAuthorizationCore(options =>
+        {
+            options.AddPolicy(policyName, policy => policy
+                .RequireAuthenticatedUser()
+                .RequireAssertion(context => context.User.HasPermissions(permissions, match)));
+        });
+
+        return services;
+    }
 }
