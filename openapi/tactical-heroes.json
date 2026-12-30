@@ -7200,6 +7200,7 @@
           "id",
           "name",
           "allowedFileType",
+          "allowedFileTypeDisplayName",
           "parentId",
           "parentName"
         ],
@@ -7214,6 +7215,9 @@
           },
           "allowedFileType": {
             "$ref": "#/components/schemas/FileType"
+          },
+          "allowedFileTypeDisplayName": {
+            "type": "string"
           },
           "parentId": {
             "type": [
@@ -7316,6 +7320,7 @@
           "id",
           "name",
           "allowedFileType",
+          "allowedFileTypeDisplayName",
           "userId",
           "parentId",
           "parentName"
@@ -7331,6 +7336,9 @@
           },
           "allowedFileType": {
             "$ref": "#/components/schemas/FileType"
+          },
+          "allowedFileTypeDisplayName": {
+            "type": "string"
           },
           "userId": {
             "type": [

@@ -13,6 +13,15 @@ namespace TacticalHeroes.Admin.Modules.FileManager.ComponentTests.Pages.FolderLi
 
 public sealed class FolderListPageTests : FolderTestContext
 {
+    [Fact(DisplayName = "Render should show the file type display name returned by the API when folders are loaded")]
+    public void Render_Should_ShowFileTypeDisplayNameFromApi_When_FoldersAreLoaded()
+    {
+        var component = Render<FolderList>();
+
+        component.WaitForAssertion(() => component.FindAll("tbody td")
+            .ShouldContain(cell => cell.TextContent.Trim() == "Personal storage"));
+    }
+
     [Theory(DisplayName = "OnInitializedAsync should limit types when read permission is scoped")]
     [InlineData(Permissions.Avatars.Read, "Avatar")]
     [InlineData(Permissions.PersonalFiles.ReadOwn, "Personal")]

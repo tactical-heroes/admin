@@ -10,14 +10,9 @@ public sealed class FolderListItem
 
     public FileType? AllowedFileType { get; set; }
 
+    public string AllowedFileTypeDisplayName { get; set; } = string.Empty;
+
     public Guid? ParentId { get; set; }
 
     public string? ParentName { get; set; }
-
-    public string TypeDisplayName => AllowedFileType switch
-    {
-        FileType.Avatar => "Аватары",
-        FileType.Personal => "Личные файлы",
-        _ => "—",
-    };
 }

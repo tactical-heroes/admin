@@ -12,6 +12,7 @@ internal static partial class UpdateFolderMapper
 {
     [MapperIgnoreSource(nameof(GetFolderDetailsResponse.AdditionalData))]
     [MapperIgnoreSource(nameof(GetFolderDetailsResponse.Id))]
+    [MapperIgnoreSource(nameof(GetFolderDetailsResponse.AllowedFileTypeDisplayName))]
     public static partial UpdateFolderFormModel ToForm(GetFolderDetailsResponse response);
 
     [MapperIgnoreSource(nameof(UpdateFolderFormModel.ParentName))]

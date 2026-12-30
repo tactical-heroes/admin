@@ -87,7 +87,7 @@
         </PropertyColumn>
         <PropertyColumn T="FolderListItem" TProperty="FileType?" Property="item => item.AllowedFileType" Title="Тип файлов">
             <CellTemplate>
-                <MudText Typo="Typo.body2">@context.Item.TypeDisplayName</MudText>
+                <MudText Typo="Typo.body2">@context.Item.AllowedFileTypeDisplayName</MudText>
             </CellTemplate>
         </PropertyColumn>
         <PropertyColumn T="FolderListItem" TProperty="string" Property="item => item.ParentName" Title="Родительская папка">

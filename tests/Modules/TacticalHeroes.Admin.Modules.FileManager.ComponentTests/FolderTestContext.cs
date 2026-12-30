@@ -93,10 +93,27 @@ public abstract class FolderTestContext : BunitContext
                     : new HttpResponseMessage(HttpStatusCode.NoContent);
             }
 
-            var folder = new { id = FolderId, name = "Letters", allowedFileType = "Personal", parentId = ParentId, parentName = "Papers" };
+            var folder = new
+            {
+                id = FolderId,
+                name = "Letters",
+                allowedFileType = "Personal",
+                allowedFileTypeDisplayName = "Personal storage",
+                parentId = ParentId,
+                parentName = "Papers"
+            };
             if (uri.AbsolutePath == "/api/v1/folders/" + FolderId)
             {
-                return Json(new { folder.id, folder.name, folder.allowedFileType, folder.parentId, folder.parentName, userId = OwnerId });
+                return Json(new
+                {
+                    folder.id,
+                    folder.name,
+                    folder.allowedFileType,
+                    folder.allowedFileTypeDisplayName,
+                    folder.parentId,
+                    folder.parentName,
+                    userId = OwnerId
+                });
             }
 
             if (uri.AbsolutePath == "/api/v1/users/select-options")
@@ -110,7 +127,9 @@ public abstract class FolderTestContext : BunitContext
             }
 
             uri.AbsolutePath.ShouldBe("/api/v1/folders");
-            return Empty ? Page([]) : Page([folder, new { id = ParentId, name = "Papers", allowedFileType = "Personal" }]);
+            return Empty
+                ? Page([])
+                : Page([folder, new { id = ParentId, name = "Papers", folder.allowedFileType, folder.allowedFileTypeDisplayName }]);
         }
 
         private static HttpResponseMessage Page(object[] items) =>
