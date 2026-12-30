@@ -72,8 +72,8 @@ public sealed class OwnerSelectTests : FolderTestContext
         component.Instance.Model.ParentName.ShouldBeNull();
     }
 
-    [Fact(DisplayName = "SearchAsync should filter by user name when searching owners")]
-    public async Task SearchAsync_Should_FilterByUserName_When_SearchingOwners()
+    [Fact(DisplayName = "LoadOptionsAsync should filter by user name when searching owners")]
+    public async Task LoadOptionsAsync_Should_FilterByUserName_When_SearchingOwners()
     {
         var component = Render<UpdateFolder>(parameters => parameters.Add(page => page.Id, FolderId));
         var picker = component.FindComponent<OwnerSelect>().FindComponent<MudAutocomplete<Guid?>>().Instance;

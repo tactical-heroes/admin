@@ -55,7 +55,7 @@ public sealed class AsyncSelectOptionTests : BunitContext
     [Fact(DisplayName = "Render should hide creation link when create route is not configured")]
     public async Task Render_Should_HideCreationLink_When_CreateRouteIsNotConfigured()
     {
-        var component = Render<StringSelect>();
+        var component = Render<StringSelect>(parameters => parameters.Add(select => select.DebounceInterval, 0));
 
         component.FindComponent<MudAutocomplete<string>>().Find("input").Input("missing");
         await Popovers.WaitForAssertionAsync(() => Popovers.Markup.ShouldContain("No options."));
@@ -373,20 +373,21 @@ public sealed class AsyncSelectOptionTests : BunitContext
         component.Find("input").GetAttribute("value").ShouldBe("Name: Selected option");
     }
 
-    [Fact(DisplayName = "CreateLocalSearch should cache catalog per component when options are searched")]
-    public async Task CreateLocalSearch_Should_CacheCatalogPerComponent_When_OptionsAreSearched()
+    [Fact(DisplayName = "SearchAsync should defer loading until search when preloading is disabled")]
+    public async Task SearchAsync_Should_DeferLoadingUntilSearch_When_PreloadingIsDisabled()
     {
-        var component = Render<LocalSelect>(parameters => parameters.Add(select => select.Value, OptionId));
-        var autocomplete = component.FindComponent<MudAutocomplete<int>>();
+        var component = Render<DeferredSelect>(parameters => parameters
+            .Add(select => select.Value, OptionId)
+            .Add(select => select.SelectedName, "Selected option"));
+        var picker = component.FindComponent<MudAutocomplete<int>>().Instance;
+        _source.Requests.ShouldBeEmpty();
+        component.Find("input").GetAttribute("value").ShouldBe("Selected option");
 
-        var firstOptions = await component.InvokeAsync(() => autocomplete.Instance.SearchFunc!("First", Xunit.TestContext.Current.CancellationToken)!);
-        var selectedOptions = await component.InvokeAsync(() => autocomplete.Instance.SearchFunc!("Selected", Xunit.TestContext.Current.CancellationToken)!);
+        var options = await component.InvokeAsync(() => picker.SearchFunc!("First", Xunit.TestContext.Current.CancellationToken)!);
 
-        firstOptions.ShouldBe([1]);
-        selectedOptions.ShouldBe([OptionId]);
-        _source.Requests.ShouldBe([null]);
-        Render<LocalSelect>(parameters => parameters.Add(select => select.Value, 1));
-        _source.Requests.ShouldBe([null, null]);
+        options.ShouldBe([1]);
+        _source.Requests.ShouldBe(["First"]);
+        picker.ToStringFunc!(OptionId).ShouldBe("Selected option");
     }
 
     [Fact(DisplayName = "LoadAsync should keep the supplied name when the selected option is missing")]
@@ -504,30 +505,41 @@ public sealed class AsyncSelectOptionTests : BunitContext
         component.Instance.SelectedOption!.Id.ShouldBe(Guid.Empty);
     }
 
-    private sealed class NullableSelect() : AsyncSelectOption<Guid?, SelectOption<Guid?>>(
-        static (_, _, _) => Task.FromResult(Result.Success<IReadOnlyList<SelectOption<Guid?>>>(
-            [new() { Id = Guid.Empty, Name = "Default" }])),
-        "Option",
-        "No options.");
+    private sealed class NullableSelect() : AsyncSelectOption<Guid?, SelectOption<Guid?>>("Option", "No options.")
+    {
+        protected override Task<Result<IReadOnlyList<SelectOption<Guid?>>>> LoadOptionsAsync(
+            string? search, int limit, CancellationToken cancellationToken) =>
+            Task.FromResult(Result.Success<IReadOnlyList<SelectOption<Guid?>>>([new() { Id = Guid.Empty, Name = "Default" }]));
+    }
 
-    private sealed class FormattedSelect(TestOptionsSource source)
-        : AsyncSelectOption<int, SelectOption<int>>(source.LoadAsync, "Option", "No options.")
+    private sealed class StringSelect() : AsyncSelectOption<string, SelectOption<string>>("Option", "No options.")
+    {
+        protected override Task<Result<IReadOnlyList<SelectOption<string>>>> LoadOptionsAsync(
+            string? search, int limit, CancellationToken cancellationToken) =>
+            Task.FromResult(Result.Success<IReadOnlyList<SelectOption<string>>>(
+                search is null ? [new() { Id = "alpha", Name = "Alpha" }] : []));
+    }
+
+    private sealed class FormattedSelect(TestOptionsSource source) : TestSelect(source)
     {
         protected override string GetOptionName(SelectOption<int> option) => $"Name: {option.Name}";
     }
 
-    private sealed class LocalSelect(TestOptionsSource source)
-        : AsyncSelectOption<int, SelectOption<int>>(
-            cancellationToken => source.LoadAsync(null, int.MaxValue, cancellationToken), "Option", "No options.");
+    private sealed class DeferredSelect(TestOptionsSource source)
+        : AsyncSelectOption<int, SelectOption<int>>("Option", "No options.", preloadSelection: false)
+    {
+        protected override Task<Result<IReadOnlyList<SelectOption<int>>>> LoadOptionsAsync(
+            string? search, int limit, CancellationToken cancellationToken) =>
+            source.LoadAsync(search, limit, cancellationToken);
+    }
 
-    private sealed class StringSelect() : AsyncSelectOption<string, SelectOption<string>>(
-        (search, _, _) => Task.FromResult(Result.Success<IReadOnlyList<SelectOption<string>>>(
-            search is null ? [new() { Id = "alpha", Name = "Alpha" }] : [])),
-        "Option",
-        "No options.");
-
-    private sealed class TestSelect(TestOptionsSource source)
-        : AsyncSelectOption<int, SelectOption<int>>(source.LoadAsync, "Вариант", "Варианты не найдены.", "/options/create", "Создать вариант");
+    private class TestSelect(TestOptionsSource source)
+        : AsyncSelectOption<int, SelectOption<int>>("Вариант", "Варианты не найдены.", "/options/create", "Создать вариант")
+    {
+        protected override Task<Result<IReadOnlyList<SelectOption<int>>>> LoadOptionsAsync(
+            string? search, int limit, CancellationToken cancellationToken) =>
+            source.LoadAsync(search, limit, cancellationToken);
+    }
 
     private sealed class TestOptionsSource
     {

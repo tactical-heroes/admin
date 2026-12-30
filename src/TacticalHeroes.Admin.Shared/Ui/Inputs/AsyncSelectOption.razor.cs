@@ -10,34 +10,13 @@ public abstract partial class AsyncSelectOption<TId, TOption>(
     string label,
     string emptyText,
     string? createHref = null,
-    string createText = "Создать") : CancelableComponentBase
+    string createText = "Создать",
+    bool preloadSelection = true,
+    int maxLength = 128) : CancelableComponentBase
     where TOption : SelectOption<TId>
 {
     private MudAutocomplete<TId>? _autocomplete;
     private long _loadVersion;
-
-    protected AsyncSelectOption(
-        Func<string?, int, CancellationToken, Task<Result<IReadOnlyList<TOption>>>> loadAsync,
-        string label,
-        string emptyText,
-        string? createHref = null,
-        string createText = "Создать") : this(label, emptyText, createHref, createText)
-    {
-        LoadOptionsAsync = loadAsync;
-    }
-
-    protected AsyncSelectOption(
-        Func<CancellationToken, Task<Result<IReadOnlyList<TOption>>>> loadAllAsync,
-        string label,
-        string emptyText,
-        string? helperText = null) : this(CreateLocalSearch(loadAllAsync), label, emptyText)
-    {
-        HelperText = helperText;
-    }
-
-    protected Func<string?, int, CancellationToken, Task<Result<IReadOnlyList<TOption>>>> LoadOptionsAsync { get; init; } = null!;
-
-    protected bool PreloadSelection { get; init; } = true;
 
     protected IReadOnlyDictionary<string, object>? AutocompleteAttributes { get; init; }
 
@@ -59,7 +38,7 @@ public abstract partial class AsyncSelectOption<TId, TOption>(
     public int DebounceInterval { get; set; } = 300;
 
     [Parameter]
-    public int MaxLength { get; set; } = 128;
+    public int MaxLength { get; set; } = maxLength;
 
     [Parameter]
     public TId Value { get; set; } = default!;
@@ -103,9 +82,14 @@ public abstract partial class AsyncSelectOption<TId, TOption>(
 
     private bool IsSearchTooShort { get; set; }
 
+    protected abstract Task<Result<IReadOnlyList<TOption>>> LoadOptionsAsync(
+        string? search,
+        int limit,
+        CancellationToken cancellationToken);
+
     protected override async Task OnParametersSetAsync()
     {
-        if (PreloadSelection && !EqualityComparer<TId>.Default.Equals(Value, default) &&
+        if (preloadSelection && !EqualityComparer<TId>.Default.Equals(Value, default) &&
             !EqualityComparer<TId>.Default.Equals(LoadedValue, Value) &&
             (SelectedOption is null || !EqualityComparer<TId>.Default.Equals(SelectedOption.Id, Value)))
         {
@@ -197,28 +181,4 @@ public abstract partial class AsyncSelectOption<TId, TOption>(
     }
 
     protected virtual string GetOptionName(TOption option) => option.Name;
-
-    private static Func<string?, int, CancellationToken, Task<Result<IReadOnlyList<TOption>>>> CreateLocalSearch(
-        Func<CancellationToken, Task<Result<IReadOnlyList<TOption>>>> loadAllAsync)
-    {
-        IReadOnlyList<TOption>? catalog = null;
-        return async (search, _, cancellationToken) =>
-        {
-            if (catalog is null)
-            {
-                var result = await loadAllAsync(cancellationToken);
-                cancellationToken.ThrowIfCancellationRequested();
-                if (result.IsFailure)
-                {
-                    return result;
-                }
-
-                catalog = result.Value;
-            }
-
-            return Result.Success<IReadOnlyList<TOption>>(search is null
-                ? catalog
-                : [.. catalog.Where(option => option.Name.Contains(search, StringComparison.OrdinalIgnoreCase))]);
-        };
-    }
 }

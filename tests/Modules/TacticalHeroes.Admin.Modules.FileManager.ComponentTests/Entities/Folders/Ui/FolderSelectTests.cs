@@ -1,5 +1,8 @@
 using System.Web;
 
+using TacticalHeroes.Admin.Api.Generated.Models;
+using TacticalHeroes.Admin.Modules.FileManager.Entities.Folders.Ui;
+
 using UpdateFolder = TacticalHeroes.Admin.Modules.FileManager.Pages.UpdateFolderPage.Ui.UpdateFolderPage;
 
 namespace TacticalHeroes.Admin.Modules.FileManager.ComponentTests.Entities.Folders.Ui;
@@ -47,6 +50,29 @@ public sealed class FolderSelectTests : FolderTestContext
         query["search"].ShouldBe("Pap");
         query["userId"].ShouldBe(OwnerId.ToString());
         query["allowedFileType"].ShouldBe("Personal");
+    }
+
+    [Fact(DisplayName = "LoadOptionsAsync should use the latest filters when folder parameters change")]
+    public async Task LoadOptionsAsync_Should_UseLatestFilters_When_FolderParametersChange()
+    {
+        var component = Render<FolderSelect>(parameters => parameters
+            .Add(select => select.AllowedFileType, FileType.Personal)
+            .Add(select => select.UserId, OwnerId));
+        var picker = ParentPicker(component);
+        var cancellationToken = Xunit.TestContext.Current.CancellationToken;
+        await picker.SearchFunc!("Pap", cancellationToken)!;
+
+        component.Render(parameters => parameters
+            .Add(select => select.MaxItems, 7)
+            .Add(select => select.AllowedFileType, FileType.Avatar)
+            .Add(select => select.UserId, null));
+        await picker.SearchFunc!("Pap", cancellationToken)!;
+
+        Handler.Requests.Count.ShouldBe(2);
+        var query = HttpUtility.ParseQueryString(Handler.Requests[^1].Query);
+        query["limit"].ShouldBe("7");
+        query["allowedFileType"].ShouldBe("Avatar");
+        query["userId"].ShouldBeNull();
     }
 
     [Theory(DisplayName = "SearchAsync should skip requests when trimmed search is shorter than three characters")]
