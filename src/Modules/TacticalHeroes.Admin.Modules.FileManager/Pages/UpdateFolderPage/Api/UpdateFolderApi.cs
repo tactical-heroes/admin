@@ -1,12 +1,12 @@
 using TacticalHeroes.Admin.Api.Errors;
 using TacticalHeroes.Admin.Api.Generated;
-using TacticalHeroes.Admin.Modules.FileManager.Pages.UpdateFolderPage.Model;
+using TacticalHeroes.Admin.Modules.FileManager.Entities.Folders.Model;
 
 namespace TacticalHeroes.Admin.Modules.FileManager.Pages.UpdateFolderPage.Api;
 
 public sealed class UpdateFolderApi(TacticalHeroesApiClient client)
 {
-    public async Task<Result<UpdateFolderFormModel>> GetAsync(
+    public async Task<Result<FolderFormModel>> GetAsync(
         Guid id,
         CancellationToken cancellationToken)
     {
@@ -19,7 +19,7 @@ public sealed class UpdateFolderApi(TacticalHeroesApiClient client)
 
     public async Task<Result<Guid>> UpdateAsync(
         Guid id,
-        UpdateFolderFormModel folder,
+        FolderFormModel folder,
         CancellationToken cancellationToken)
     {
         var request = UpdateFolderMapper.ToRequest(folder);

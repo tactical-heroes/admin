@@ -87,30 +87,21 @@ public sealed class CreateFolderPageTests : FolderTestContext
         Handler.Body.GetProperty("parentId").GetGuid().ShouldBe(ParentId);
     }
 
-    [Fact(DisplayName = "Submit should omit owner when creating an avatar folder")]
-    public void Submit_Should_OmitOwner_When_CreatingAnAvatarFolder()
+    [Theory(DisplayName = "Submit should omit owner and navigate to details when creating an avatar folder")]
+    [InlineData(Permissions.Avatars.Create, Permissions.Avatars.Read)]
+    [InlineData(Permissions.Avatars.Create, Permissions.PersonalFiles.ReadOwn)]
+    [InlineData(Permissions.Avatars.Create)]
+    public void Submit_Should_OmitOwnerAndNavigateToDetails_When_CreatingAnAvatarFolder(params string[] permissions)
     {
-        Grant(Permissions.Avatars.Read, Permissions.Avatars.Create);
+        Grant(permissions);
         var component = Render<CreateFolder>();
         component.Find("input").Change("Icons");
 
         component.Find(".submit-action").Click();
 
-        component.WaitForAssertion(() => Handler.WriteMethod.ShouldBe(HttpMethod.Post));
+        component.WaitForAssertion(() => Navigation.Uri.ShouldEndWith(FileManagerRoutes.Folder(FolderId)));
+        Handler.WriteMethod.ShouldBe(HttpMethod.Post);
         Handler.Body.GetProperty("allowedFileType").GetString().ShouldBe("Avatar");
         Handler.Body.TryGetProperty("userId", out _).ShouldBeFalse();
-    }
-
-    [Fact(DisplayName = "Submit should return to list when created type cannot be read")]
-    public void Submit_Should_ReturnToList_When_CreatedTypeCannotBeRead()
-    {
-        Grant(Permissions.PersonalFiles.ReadOwn, Permissions.Avatars.Create);
-        var component = Render<CreateFolder>();
-        component.Find("input").Change("Icons");
-
-        component.Find(".submit-action").Click();
-
-        component.WaitForAssertion(() => Navigation.Uri.ShouldEndWith(FileManagerRoutes.Folders));
-        Handler.WriteMethod.ShouldBe(HttpMethod.Post);
     }
 }

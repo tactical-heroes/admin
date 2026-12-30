@@ -1,4 +1,4 @@
-@inherits MudUpdateFormComponentBase<UpdateFolderFormModel, UpdateFolderFormModelValidator>
+@inherits MudUpdateFormComponentBase<FolderFormModel, FolderFormModelValidator>
 @attribute [Route(FileManagerRoutes.FolderTemplate)]
 @attribute [Authorize(Policy = FileManagerAdminModule.ReadFolders)]
 @attribute [StreamRendering]
@@ -7,7 +7,6 @@
 @using TacticalHeroes.Admin.Modules.FileManager.Entities.Folders.Model
 @using TacticalHeroes.Admin.Modules.FileManager.Entities.Folders.Ui
 @using TacticalHeroes.Admin.Modules.FileManager.Entities.Owners.Ui
-@using TacticalHeroes.Admin.Modules.FileManager.Pages.UpdateFolderPage.Model
 
 <PageTitle>Редактирование папки · @(Branding.GameName)</PageTitle>
 
@@ -34,20 +33,20 @@
                                       For="@(() => Model.Name)"
                                       Label="Название папки"
                                       Variant="Variant.Outlined"
-                                      Error="@Errors.HasError(nameof(UpdateFolderFormModel.Name))"
-                                      ErrorText="@Errors.GetError(nameof(UpdateFolderFormModel.Name))"
+                                      Error="@Errors.HasError(nameof(FolderFormModel.Name))"
+                                      ErrorText="@Errors.GetError(nameof(FolderFormModel.Name))"
                                       MaxLength="255"
                                       Disabled="@(IsSaving || !CanEdit)" />
                     </MudItem>
                     <MudItem xs="12" md="6">
                         <MudSelect T="FileType?"
                                    Value="@Model.AllowedFileType"
-                                   ValueChanged="ChangeType"
+                                   ValueChanged="@(type => Model.ChangeType(type, User.CurrentUserId))"
                                    For="@(() => Model.AllowedFileType)"
                                    Label="Тип файлов"
                                    Variant="Variant.Outlined"
-                                   Error="@Errors.HasError(nameof(UpdateFolderFormModel.AllowedFileType))"
-                                   ErrorText="@Errors.GetError(nameof(UpdateFolderFormModel.AllowedFileType))"
+                                   Error="@Errors.HasError(nameof(FolderFormModel.AllowedFileType))"
+                                   ErrorText="@Errors.GetError(nameof(FolderFormModel.AllowedFileType))"
                                    Disabled="@(IsSaving || !CanEdit || !User.CanUpdatePersonalFolders || !User.HasPermission(Permissions.Avatars.Update))">
                             @if (User.CanUpdatePersonalFolders || Model.AllowedFileType == FileType.Personal)
                             {
@@ -65,21 +64,21 @@
                             @if (User.HasPermission(Permissions.ReadUsers))
                             {
                                 <OwnerSelect Value="Model.UserId"
-                                             ValueChanged="ChangeOwner"
+                                             ValueChanged="Model.ChangeOwner"
                                              For="@(() => Model.UserId)"
                                              CurrentUserId="User.CurrentUserId"
-                                             Error="@Errors.HasError(nameof(UpdateFolderFormModel.UserId))"
-                                             ErrorText="@Errors.GetError(nameof(UpdateFolderFormModel.UserId))"
+                                             Error="@Errors.HasError(nameof(FolderFormModel.UserId))"
+                                             ErrorText="@Errors.GetError(nameof(FolderFormModel.UserId))"
                                              Disabled="@(IsSaving || !CanEdit || !User.HasPermission(Permissions.PersonalFiles.UpdateAll))" />
                             }
                             else
                             {
                                 <MudTextField T="Guid?" Label="ID владельца" Variant="Variant.Outlined"
                                               Value="Model.UserId"
-                                              ValueChanged="ChangeOwner"
+                                              ValueChanged="Model.ChangeOwner"
                                               For="@(() => Model.UserId)"
-                                              Error="@Errors.HasError(nameof(UpdateFolderFormModel.UserId))"
-                                              ErrorText="@Errors.GetError(nameof(UpdateFolderFormModel.UserId))"
+                                              Error="@Errors.HasError(nameof(FolderFormModel.UserId))"
+                                              ErrorText="@Errors.GetError(nameof(FolderFormModel.UserId))"
                                               Disabled="@(IsSaving || !CanEdit || !User.HasPermission(Permissions.PersonalFiles.UpdateAll))" />
                             }
                         </MudItem>
@@ -92,8 +91,8 @@
                                       AllowedFileType="@Model.AllowedFileType"
                                       UserId="Model.UserId"
                                       ExcludedId="Id"
-                                      Error="@Errors.HasError(nameof(UpdateFolderFormModel.ParentId))"
-                                      ErrorText="@Errors.GetError(nameof(UpdateFolderFormModel.ParentId))"
+                                      Error="@Errors.HasError(nameof(FolderFormModel.ParentId))"
+                                      ErrorText="@Errors.GetError(nameof(FolderFormModel.ParentId))"
                                       Disabled="@(IsSaving || !CanEdit || !User.CanReadFolder(Model.AllowedFileType, Model.UserId) ||
                                           (Model.AllowedFileType == FileType.Personal && !Model.UserId.HasValue))" />
                     </MudItem>

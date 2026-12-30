@@ -19,7 +19,23 @@ public sealed class UpdateFolderPageTests : FolderTestContext
 
         component.Instance.Model.UserId.ShouldBeNull();
         component.Instance.Model.ParentId.ShouldBeNull();
+        component.Instance.Model.ParentName.ShouldBeNull();
         component.FindComponents<OwnerSelect>().ShouldBeEmpty();
+    }
+
+    [Fact(DisplayName = "ChangeOwner should preserve the parent when type and owner stay the same")]
+    public async Task ChangeOwner_Should_PreserveParent_When_TypeAndOwnerStayTheSame()
+    {
+        var component = Render<UpdateFolder>(parameters => parameters.Add(page => page.Id, FolderId));
+        var select = component.FindComponent<MudSelect<FileType?>>().Instance;
+        var owner = component.FindComponent<OwnerSelect>().Instance;
+
+        await component.InvokeAsync(() => select.ValueChanged.InvokeAsync(FileType.Personal));
+        await component.InvokeAsync(() => owner.ValueChanged.InvokeAsync(OwnerId));
+
+        component.Instance.Model.UserId.ShouldBe(OwnerId);
+        component.Instance.Model.ParentId.ShouldBe(ParentId);
+        component.Instance.Model.ParentName.ShouldBe("Papers");
     }
 
     [Fact(DisplayName = "ChangeOwner should clear parent when owner changes")]

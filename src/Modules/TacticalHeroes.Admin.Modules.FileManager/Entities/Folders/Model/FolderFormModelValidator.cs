@@ -2,12 +2,12 @@ using FluentValidation;
 
 using TacticalHeroes.Admin.Api.Generated.Models;
 
-namespace TacticalHeroes.Admin.Modules.FileManager.Pages.UpdateFolderPage.Model;
+namespace TacticalHeroes.Admin.Modules.FileManager.Entities.Folders.Model;
 
-public sealed class UpdateFolderFormModelValidator
-    : MudFormValidator<UpdateFolderFormModel>
+public sealed class FolderFormModelValidator
+    : MudFormValidator<FolderFormModel>
 {
-    public UpdateFolderFormModelValidator()
+    public FolderFormModelValidator()
     {
         RuleFor(folder => folder.Name)
             .Cascade(CascadeMode.Stop)

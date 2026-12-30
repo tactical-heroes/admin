@@ -1,13 +1,13 @@
 using TacticalHeroes.Admin.Api.Errors;
 using TacticalHeroes.Admin.Api.Generated;
-using TacticalHeroes.Admin.Modules.FileManager.Pages.CreateFolderPage.Model;
+using TacticalHeroes.Admin.Modules.FileManager.Entities.Folders.Model;
 
 namespace TacticalHeroes.Admin.Modules.FileManager.Pages.CreateFolderPage.Api;
 
 public sealed class CreateFolderApi(TacticalHeroesApiClient client)
 {
     public async Task<Result<Guid>> CreateAsync(
-        CreateFolderFormModel folder,
+        FolderFormModel folder,
         CancellationToken cancellationToken)
     {
         var request = CreateFolderMapper.ToRequest(folder);
