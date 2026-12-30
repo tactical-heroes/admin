@@ -8,6 +8,7 @@ using MudBlazor;
 using TacticalHeroes.Admin.Api.Generated.Models;
 using TacticalHeroes.Admin.Modules.FileManager.Entities.Folders.Model;
 using TacticalHeroes.Admin.Modules.FileManager.Pages.CreateFolderPage.Api;
+using TacticalHeroes.Admin.Modules.FileManager.Pages.CreateFolderPage.Model;
 using TacticalHeroes.Admin.Shared.Authorization;
 
 namespace TacticalHeroes.Admin.Modules.FileManager.Pages.CreateFolderPage.Ui;
@@ -17,7 +18,7 @@ public partial class CreateFolderPage(
     AuthenticationStateProvider authentication,
     ISnackbar snackbar,
     NavigationManager navigation)
-    : MudCreateFormComponentBase<FolderFormModel, FolderFormModelValidator>(
+    : MudCreateFormComponentBase<CreateFolderFormModel, CreateFolderFormModelValidator>(
         createFolderApi.CreateAsync,
         "Папка создана",
         FileManagerRoutes.Folder,

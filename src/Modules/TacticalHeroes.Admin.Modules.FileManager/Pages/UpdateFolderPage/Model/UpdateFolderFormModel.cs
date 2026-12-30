@@ -1,8 +1,8 @@
 using TacticalHeroes.Admin.Api.Generated.Models;
 
-namespace TacticalHeroes.Admin.Modules.FileManager.Entities.Folders.Model;
+namespace TacticalHeroes.Admin.Modules.FileManager.Pages.UpdateFolderPage.Model;
 
-public sealed class FolderFormModel
+public sealed class UpdateFolderFormModel
 {
     public string Name { get; set; } = string.Empty;
 

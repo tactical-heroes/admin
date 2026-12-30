@@ -7,6 +7,7 @@ using MudBlazor;
 
 using TacticalHeroes.Admin.Modules.FileManager.Entities.Folders.Model;
 using TacticalHeroes.Admin.Modules.FileManager.Pages.UpdateFolderPage.Api;
+using TacticalHeroes.Admin.Modules.FileManager.Pages.UpdateFolderPage.Model;
 
 namespace TacticalHeroes.Admin.Modules.FileManager.Pages.UpdateFolderPage.Ui;
 
@@ -15,7 +16,7 @@ public partial class UpdateFolderPage(
     AuthenticationStateProvider authentication,
     ISnackbar snackbar,
     NavigationManager navigation)
-    : MudUpdateFormComponentBase<FolderFormModel, FolderFormModelValidator>(
+    : MudUpdateFormComponentBase<UpdateFolderFormModel, UpdateFolderFormModelValidator>(
         updateFolderApi.GetAsync,
         updateFolderApi.UpdateAsync,
         "Папка сохранена",

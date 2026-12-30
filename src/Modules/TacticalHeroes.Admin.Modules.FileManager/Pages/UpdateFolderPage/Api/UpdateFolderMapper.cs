@@ -2,7 +2,7 @@ using Riok.Mapperly.Abstractions;
 
 using TacticalHeroes.Admin.Api.Generated.Models;
 using TacticalHeroes.Admin.Api.Mapping;
-using TacticalHeroes.Admin.Modules.FileManager.Entities.Folders.Model;
+using TacticalHeroes.Admin.Modules.FileManager.Pages.UpdateFolderPage.Model;
 
 namespace TacticalHeroes.Admin.Modules.FileManager.Pages.UpdateFolderPage.Api;
 
@@ -12,9 +12,9 @@ internal static partial class UpdateFolderMapper
 {
     [MapperIgnoreSource(nameof(GetFolderDetailsResponse.AdditionalData))]
     [MapperIgnoreSource(nameof(GetFolderDetailsResponse.Id))]
-    public static partial FolderFormModel ToForm(GetFolderDetailsResponse response);
+    public static partial UpdateFolderFormModel ToForm(GetFolderDetailsResponse response);
 
-    [MapperIgnoreSource(nameof(FolderFormModel.ParentName))]
+    [MapperIgnoreSource(nameof(UpdateFolderFormModel.ParentName))]
     [MapperIgnoreTarget(nameof(UpdateFolderRequest.AdditionalData))]
-    public static partial UpdateFolderRequest ToRequest(FolderFormModel folder);
+    public static partial UpdateFolderRequest ToRequest(UpdateFolderFormModel folder);
 }
