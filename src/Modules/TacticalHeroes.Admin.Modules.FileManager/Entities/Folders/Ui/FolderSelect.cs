@@ -9,7 +9,7 @@ namespace TacticalHeroes.Admin.Modules.FileManager.Entities.Folders.Ui;
 public sealed class FolderSelect : AsyncSelectOption<Guid?, FolderSelectOption>
 {
     public FolderSelect(FolderOptionsApi folderOptionsApi)
-        : base("Родительская папка", "Папки не найдены.")
+        : base(static option => (option.Id, option.Name), "Родительская папка", "Папки не найдены.")
     {
         PreloadSelection = false;
         MaxLength = 255;

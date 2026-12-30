@@ -9,7 +9,7 @@ namespace TacticalHeroes.Admin.Modules.FileManager.Entities.Owners.Ui;
 public sealed class OwnerSelect : AsyncSelectOption<Guid?, OwnerSelectOption>
 {
     public OwnerSelect(OwnerOptionsApi ownerOptionsApi)
-        : base("ID владельца", "Пользователи не найдены.")
+        : base(static option => (option.Id, option.Name), "ID владельца", "Пользователи не найдены.")
     {
         PreloadSelection = false;
         ShowId = true;

@@ -7,31 +7,35 @@ using MudBlazor;
 namespace TacticalHeroes.Admin.Shared.Ui.Inputs;
 
 public abstract partial class AsyncSelectOption<TValue, TOption>(
+    Func<TOption, (TValue Id, string Name)> getOption,
     string label,
     string emptyText,
     string? createHref = null,
     string createText = "Создать") : CancelableComponentBase
-    where TOption : class, ISelectOption<TValue>
+    where TOption : class
 {
     private MudAutocomplete<TValue>? _autocomplete;
     private long _loadVersion;
 
     protected AsyncSelectOption(
         Func<string?, int, CancellationToken, Task<Result<IReadOnlyList<TOption>>>> loadAsync,
+        Func<TOption, (TValue Id, string Name)> getOption,
         string label,
         string emptyText,
         string? createHref = null,
-        string createText = "Создать") : this(label, emptyText, createHref, createText)
+        string createText = "Создать") : this(getOption, label, emptyText, createHref, createText)
     {
         LoadOptionsAsync = loadAsync;
     }
 
     protected AsyncSelectOption(
         Func<CancellationToken, Task<Result<IReadOnlyList<TOption>>>> loadAllAsync,
+        Func<TOption, (TValue Id, string Name)> getOption,
         string label,
         string emptyText,
-        string? helperText = null) : this(CreateLocalSearch(loadAllAsync), label, emptyText)
+        string? helperText = null) : this(getOption, label, emptyText)
     {
+        LoadOptionsAsync = CreateLocalSearch(loadAllAsync);
         HelperText = helperText;
     }
 
@@ -166,11 +170,11 @@ public abstract partial class AsyncSelectOption<TValue, TOption>(
         SearchError = result.IsFailure ? ApiErrorMessage.FromErrors(result.Errors) : null;
         Options = result.IsSuccess ? result.Value : [];
         await InvokeAsync(StateHasChanged);
-        return Options.Select(option => option.Value);
+        return Options.Select(option => getOption(option).Id);
     }
 
-    private static bool Matches(TOption? option, TValue value) =>
-        option is not null && EqualityComparer<TValue>.Default.Equals(option.Value, value);
+    private bool Matches(TOption? option, TValue value) =>
+        option is not null && EqualityComparer<TValue>.Default.Equals(getOption(option).Id, value);
 
     private TOption? FindOption(TValue value) => Options.FirstOrDefault(option => Matches(option, value));
 
@@ -179,7 +183,7 @@ public abstract partial class AsyncSelectOption<TValue, TOption>(
         Value = value;
         SelectedOption = FindOption(value) ?? (Matches(SelectedOption, value) ? SelectedOption : null);
         await ValueChanged.InvokeAsync(value);
-        await SelectedNameChanged.InvokeAsync(SelectedOption?.Name);
+        await SelectedNameChanged.InvokeAsync(SelectedOption is null ? null : getOption(SelectedOption).Name);
     }
 
     private string GetName(TValue value)
@@ -198,9 +202,9 @@ public abstract partial class AsyncSelectOption<TValue, TOption>(
         return EqualityComparer<TValue>.Default.Equals(Value, value) ? SelectedName ?? string.Empty : string.Empty;
     }
 
-    protected virtual string GetOptionName(TOption option) => option.Name;
+    protected virtual string GetOptionName(TOption option) => getOption(option).Name;
 
-    private static Func<string?, int, CancellationToken, Task<Result<IReadOnlyList<TOption>>>> CreateLocalSearch(
+    private Func<string?, int, CancellationToken, Task<Result<IReadOnlyList<TOption>>>> CreateLocalSearch(
         Func<CancellationToken, Task<Result<IReadOnlyList<TOption>>>> loadAllAsync)
     {
         IReadOnlyList<TOption>? catalog = null;
@@ -220,7 +224,7 @@ public abstract partial class AsyncSelectOption<TValue, TOption>(
 
             return Result.Success<IReadOnlyList<TOption>>(search is null
                 ? catalog
-                : [.. catalog.Where(option => option.Name.Contains(search, StringComparison.OrdinalIgnoreCase))]);
+                : [.. catalog.Where(option => getOption(option).Name.Contains(search, StringComparison.OrdinalIgnoreCase))]);
         };
     }
 }

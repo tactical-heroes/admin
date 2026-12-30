@@ -7,6 +7,7 @@ namespace TacticalHeroes.Admin.Modules.Compendium.Entities.Factions.Ui;
 public sealed class FactionSelect(FactionOptionsApi factionOptionsApi)
     : AsyncSelectOption<Guid, FactionSelectOption>(
         factionOptionsApi.SearchAsync,
+        static option => (option.Id, option.Name),
         "Фракция",
         "Фракции не найдены.",
         CompendiumRoutes.CreateFaction,

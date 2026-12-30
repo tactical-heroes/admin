@@ -1,5 +1,5 @@
 @typeparam TValue
-@typeparam TOption where TOption : class, ISelectOption<TValue>
+@typeparam TOption where TOption : class
 @inherits CancelableComponentBase
 
 <LoadableContent Loading="IsLoading"
@@ -30,9 +30,9 @@
                          Error="Error"
                          ErrorText="@ErrorText">
             <ItemTemplate Context="id">
-                @if (ShowId)
+                @if (ShowId && FindOption(id) is { } option)
                 {
-                    <MudText Typo="Typo.body2">@FindOption(id)?.Name</MudText>
+                    <MudText Typo="Typo.body2">@GetOptionName(option)</MudText>
                     <MudText Typo="Typo.caption">@id</MudText>
                 }
                 else

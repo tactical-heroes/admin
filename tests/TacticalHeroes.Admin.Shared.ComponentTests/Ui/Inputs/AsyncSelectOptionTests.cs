@@ -420,30 +420,41 @@ public sealed class AsyncSelectOptionTests : BunitContext
         _source.Requests.ShouldBe([null, null]);
     }
 
-    private sealed class NullableSelect() : AsyncSelectOption<Guid?, NullableSelectOption<Guid>>(
-        static (_, _, _) => Task.FromResult(Result.Success<IReadOnlyList<NullableSelectOption<Guid>>>(
+    private sealed class NullableSelect() : AsyncSelectOption<Guid?, SelectOption<Guid>>(
+        static (_, _, _) => Task.FromResult(Result.Success<IReadOnlyList<SelectOption<Guid>>>(
             [new() { Id = Guid.Empty, Name = "Default" }])),
+        static option => (option.Id, option.Name),
         "Option",
         "No options.");
 
     private sealed class FormattedSelect(TestOptionsSource source)
-        : AsyncSelectOption<int, SelectOption<int>>(source.LoadAsync, "Option", "No options.")
+        : AsyncSelectOption<int, SelectOption<int>>(source.LoadAsync, static option => (option.Id, option.Name), "Option", "No options.")
     {
         protected override string GetOptionName(SelectOption<int> option) => $"Name: {option.Name}";
     }
 
     private sealed class LocalSelect(TestOptionsSource source)
         : AsyncSelectOption<int, SelectOption<int>>(
-            cancellationToken => source.LoadAsync(null, int.MaxValue, cancellationToken), "Option", "No options.");
+            cancellationToken => source.LoadAsync(null, int.MaxValue, cancellationToken),
+            static option => (option.Id, option.Name),
+            "Option",
+            "No options.");
 
     private sealed class StringSelect() : AsyncSelectOption<string, SelectOption<string>>(
         (search, _, _) => Task.FromResult(Result.Success<IReadOnlyList<SelectOption<string>>>(
             search is null ? [new() { Id = "alpha", Name = "Alpha" }] : [])),
+        static option => (option.Id, option.Name),
         "Option",
         "No options.");
 
     private sealed class TestSelect(TestOptionsSource source)
-        : AsyncSelectOption<int, SelectOption<int>>(source.LoadAsync, "Вариант", "Варианты не найдены.", "/options/create", "Создать вариант");
+        : AsyncSelectOption<int, SelectOption<int>>(
+            source.LoadAsync,
+            static option => (option.Id, option.Name),
+            "Вариант",
+            "Варианты не найдены.",
+            "/options/create",
+            "Создать вариант");
 
     private sealed class TestOptionsSource
     {
