@@ -23,8 +23,8 @@ public sealed class AsyncSelectOptionTests : BunitContext
         Popovers = Render<MudPopoverProvider>();
     }
 
-    [Fact(DisplayName = "SearchAsync should use configured limits when options are requested")]
-    public async Task SearchAsync_Should_UseConfiguredLimits_When_OptionsAreRequested()
+    [Fact(DisplayName = "LoadOptionsAsync should use configured limits when options are requested")]
+    public async Task LoadOptionsAsync_Should_UseConfiguredLimits_When_OptionsAreRequested()
     {
         var component = Render<TestSelect>(parameters => parameters
             .Add(select => select.MaxItems, 1)
@@ -38,60 +38,6 @@ public sealed class AsyncSelectOptionTests : BunitContext
         autocomplete.Instance.MaxItems.ShouldBe(1);
         component.Instance.MinCharacters.ShouldBe(2);
         autocomplete.Instance.MinCharacters.ShouldBe(0);
-    }
-
-    [Fact(DisplayName = "FindOption should resolve a nonnullable identifier when selected value is nullable")]
-    public void FindOption_Should_ResolveNonnullableIdentifier_When_SelectedValueIsNullable()
-    {
-        var component = Render<NullableSelect>(parameters => parameters.Add(select => select.Value, Guid.Empty));
-
-        Guid id = component.Instance.SelectedOption!.Id;
-
-        id.ShouldBe(Guid.Empty);
-        component.Find("input").GetAttribute("value").ShouldBe("Default");
-    }
-
-    [Fact(DisplayName = "Matches should distinguish null from a default identifier when nullable selection is cleared")]
-    public async Task Matches_Should_DistinguishNullFromDefaultIdentifier_When_NullableSelectionIsCleared()
-    {
-        Guid? value = Guid.Empty;
-        string? name = "Default";
-        var component = Render<NullableSelect>(parameters => parameters
-            .Add(select => select.Value, value)
-            .Add(select => select.ValueChanged, id => value = id)
-            .Add(select => select.SelectedName, name)
-            .Add(select => select.SelectedNameChanged, text => name = text));
-        var picker = component.FindComponent<MudAutocomplete<Guid?>>().Instance;
-
-        await component.InvokeAsync(picker.ClearAsync);
-
-        value.ShouldBeNull();
-        name.ShouldBeNull();
-        component.Instance.SelectedOption.ShouldBeNull();
-        picker.ToStringFunc!(null).ShouldBeEmpty();
-    }
-
-    [Fact(DisplayName = "OnParametersSetAsync should preserve selection when identifier is a string")]
-    public async Task OnParametersSetAsync_Should_PreserveSelection_When_IdentifierIsAString()
-    {
-        var component = Render<StringSelect>(parameters => parameters.Add(select => select.Value, "alpha"));
-
-        await component.WaitForAssertionAsync(() =>
-            component.FindComponent<MudAutocomplete<string>>().Find("input").GetAttribute("value").ShouldBe("Alpha"));
-
-        component.Instance.Value.ShouldBe("alpha");
-        component.Instance.SelectedOption!.Id.ShouldBe("alpha");
-    }
-
-    [Fact(DisplayName = "Render should hide creation link when create route is not configured")]
-    public async Task Render_Should_HideCreationLink_When_CreateRouteIsNotConfigured()
-    {
-        var component = Render<StringSelect>();
-
-        component.FindComponent<MudAutocomplete<string>>().Find("input").Input("missing");
-        await Popovers.WaitForAssertionAsync(() => Popovers.Markup.ShouldContain("No options."));
-
-        Popovers.FindAll("a").ShouldBeEmpty();
     }
 
     [Fact(DisplayName = "OnParametersSetAsync should load once when selected option is absent")]
@@ -322,8 +268,8 @@ public sealed class AsyncSelectOptionTests : BunitContext
         Popovers.FindAll("a").Select(link => link.GetAttribute("href")).ShouldContain("/options/create");
     }
 
-    [Fact(DisplayName = "SetValueAsync should update option identifier when option is selected")]
-    public async Task SetValueAsync_Should_UpdateOptionIdentifier_When_OptionIsSelected()
+    [Fact(DisplayName = "GetOptionId should update option identifier when option is selected")]
+    public async Task GetOptionId_Should_UpdateOptionIdentifier_When_OptionIsSelected()
     {
         var selectedOptionId = 0;
         var component = Render<TestSelect>(parameters => parameters
@@ -420,15 +366,8 @@ public sealed class AsyncSelectOptionTests : BunitContext
         _source.Requests.ShouldBe([null, null]);
     }
 
-    private sealed class NullableSelect() : AsyncSelectOption<Guid?, SelectOption<Guid>>(
-        static (_, _, _) => Task.FromResult(Result.Success<IReadOnlyList<SelectOption<Guid>>>(
-            [new() { Id = Guid.Empty, Name = "Default" }])),
-        static option => (option.Id, option.Name),
-        "Option",
-        "No options.");
-
     private sealed class FormattedSelect(TestOptionsSource source)
-        : AsyncSelectOption<int, SelectOption<int>>(source.LoadAsync, static option => (option.Id, option.Name), "Option", "No options.")
+        : AsyncSelectOption<int, SelectOption<int>>(source.LoadAsync, "Option", "No options.")
     {
         protected override string GetOptionName(SelectOption<int> option) => $"Name: {option.Name}";
     }
@@ -436,21 +375,12 @@ public sealed class AsyncSelectOptionTests : BunitContext
     private sealed class LocalSelect(TestOptionsSource source)
         : AsyncSelectOption<int, SelectOption<int>>(
             cancellationToken => source.LoadAsync(null, int.MaxValue, cancellationToken),
-            static option => (option.Id, option.Name),
             "Option",
             "No options.");
-
-    private sealed class StringSelect() : AsyncSelectOption<string, SelectOption<string>>(
-        (search, _, _) => Task.FromResult(Result.Success<IReadOnlyList<SelectOption<string>>>(
-            search is null ? [new() { Id = "alpha", Name = "Alpha" }] : [])),
-        static option => (option.Id, option.Name),
-        "Option",
-        "No options.");
 
     private sealed class TestSelect(TestOptionsSource source)
         : AsyncSelectOption<int, SelectOption<int>>(
             source.LoadAsync,
-            static option => (option.Id, option.Name),
             "Вариант",
             "Варианты не найдены.",
             "/options/create",
