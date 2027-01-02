@@ -1,21 +1,32 @@
 <Project Sdk="Microsoft.NET.Sdk.BlazorWebAssembly">
 
+	<Sdk Name="PANiXiDA.Core.Observability" />
+
 	<PropertyGroup>
-		<TargetFramework>net10.0</TargetFramework>
-		<ImplicitUsings>enable</ImplicitUsings>
-		<Nullable>enable</Nullable>
 		<NoDefaultLaunchSettingsFile>true</NoDefaultLaunchSettingsFile>
 		<StaticWebAssetProjectMode>Default</StaticWebAssetProjectMode>
 		<BlazorDisableThrowNavigationException>true</BlazorDisableThrowNavigationException>
+		<MetricsSupport>true</MetricsSupport>
+		<EventSourceSupport>true</EventSourceSupport>
+		<HttpActivityPropagationSupport>true</HttpActivityPropagationSupport>
 	</PropertyGroup>
 
 	<ItemGroup>
-		<PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" Version="10.0.10" />
-		<PackageReference Include="Microsoft.Extensions.Http" Version="10.0.10" />
-		<PackageReference Include="MudBlazor" Version="9.7.0" />
+		<PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" />
+		<PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.Authentication" />
+		<PackageReference Include="MudBlazor" />
 	</ItemGroup>
 
 	<ItemGroup>
+		<ProjectReference Include="..\Modules\TacticalHeroes.Admin.Modules.Compendium\TacticalHeroes.Admin.Modules.Compendium.csproj" />
+		<ProjectReference Include="..\Modules\TacticalHeroes.Admin.Modules.FileManager\TacticalHeroes.Admin.Modules.FileManager.csproj" />
+		<ProjectReference Include="..\Modules\TacticalHeroes.Admin.Modules.Identity\TacticalHeroes.Admin.Modules.Identity.csproj" />
 		<ProjectReference Include="..\TacticalHeroes.Admin.Api\TacticalHeroes.Admin.Api.csproj" />
+		<ProjectReference Include="..\TacticalHeroes.Admin.Shared\TacticalHeroes.Admin.Shared.csproj" />
 	</ItemGroup>
+
+  <ItemGroup>
+    <Using Include="TacticalHeroes.Admin.Shared.Navigation" />
+  </ItemGroup>
+
 </Project>

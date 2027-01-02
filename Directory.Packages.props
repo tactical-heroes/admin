@@ -1,0 +1,39 @@
+<Project>
+    <PropertyGroup>
+        <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+        <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
+    </PropertyGroup>
+    <ItemGroup>
+        <PackageVersion Include="bunit" Version="2.16.3" />
+        <PackageVersion Include="EFCore.NamingConventions" Version="10.0.1" />
+        <PackageVersion Include="FluentValidation" Version="12.2.0" />
+        <PackageVersion Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" Version="10.0.16" />
+        <PackageVersion Include="Microsoft.AspNetCore.Components.Authorization" Version="10.0.16" />
+        <PackageVersion Include="Microsoft.AspNetCore.Components.Web" Version="10.0.16" />
+        <PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly" Version="10.0.16" />
+        <PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly.Authentication" Version="10.0.16" />
+        <PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly.Server" Version="10.0.16" />
+        <PackageVersion Include="Microsoft.AspNetCore.DataProtection.EntityFrameworkCore" Version="10.0.16" />
+        <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.16" />
+        <PackageVersion Include="Microsoft.EntityFrameworkCore.Relational" Version="10.0.16" />
+        <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="5.0.0" />
+        <PackageVersion Include="Microsoft.Extensions.Http" Version="10.0.16" />
+        <PackageVersion Include="Microsoft.Extensions.Http.Resilience" Version="10.11.1" />
+        <PackageVersion Include="Microsoft.IdentityModel.Protocols.OpenIdConnect" Version="8.26.0" />
+        <PackageVersion Include="Microsoft.Kiota.Bundle" Version="2.2.0" />
+        <PackageVersion Include="Microsoft.Testing.Extensions.CodeCoverage" Version="18.12.0" />
+        <PackageVersion Include="Microsoft.Testing.Extensions.TrxReport" Version="2.5.3" />
+        <PackageVersion Include="MudBlazor" Version="9.17.0" />
+        <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.4" />
+        <PackageVersion Include="PANiXiDA.Core.ResultPattern" Version="1.0.4" />
+        <PackageVersion Include="PANiXiDA.Core.Ef.Migrator" Version="1.0.6" />
+        <PackageVersion Include="Polly.Core" Version="8.9.1" />
+        <PackageVersion Include="Riok.Mapperly" Version="5.0.0-next.15" />
+        <PackageVersion Include="Roslynator.Analyzers" Version="5.1.1" />
+        <PackageVersion Include="Roslynator.Formatting.Analyzers" Version="5.1.1" />
+        <PackageVersion Include="Shouldly" Version="4.3.0" />
+        <PackageVersion Include="Testcontainers.PostgreSql" Version="4.17.0" />
+        <PackageVersion Include="Yarp.ReverseProxy" Version="2.3.0" />
+        <PackageVersion Include="xunit.v3" Version="4.0.4" />
+    </ItemGroup>
+</Project>

@@ -1,0 +1,69 @@
+@inherits MudValidatedFormComponentBase<EmailModel, EmailModelValidator>
+
+@using TacticalHeroes.Admin.Modules.Identity.Pages.LoginPage.Model
+
+@if (IsSubmitted)
+{
+    <div class="auth-form">
+        <header class="auth-form-header">
+            <MudIcon Icon="@Icons.Material.Outlined.MarkEmailRead" Class="auth-state-icon" />
+            <h1 class="auth-form-title">Проверьте почту</h1>
+            <p class="auth-form-copy">
+                Если аккаунт существует и ещё не подтверждён, новое письмо уже отправлено.
+            </p>
+        </header>
+        <AuthenticationFeedback
+            Message="Если письмо не появилось в течение нескольких минут, проверьте папку «Спам»."
+            Severity="Severity.Success" />
+        <a class="auth-command" href="@LoginHref">Вернуться ко входу</a>
+    </div>
+}
+else
+{
+    <MudForm @ref="Form"
+             Model="Model"
+             Validation="@Validator.ValidateValue"
+             OnEnterPressed="SubmitAsync"
+             Class="auth-form">
+
+        <header class="auth-form-header">
+            <MudIcon Icon="@Icons.Material.Outlined.MarkEmailUnread" Class="auth-state-icon" />
+            <h1 class="auth-form-title">Подтверждение email</h1>
+            <p class="auth-form-copy">
+                Запросите новое письмо, если предыдущая ссылка не пришла или уже истекла.
+            </p>
+        </header>
+
+        <AuthenticationFeedback Message="@SubmissionError" />
+
+        <div class="auth-field">
+            <label for="confirmation-email">Email</label>
+            <MudTextField T="string"
+                          @bind-Value="Model.Email"
+                          For="@(() => Model.Email)"
+                          InputId="confirmation-email"
+                          InputType="InputType.Email"
+                          Adornment="Adornment.Start"
+                          AdornmentIcon="@Icons.Material.Outlined.Email"
+                          Variant="Variant.Outlined"
+                          Class="auth-text-field"
+                          Placeholder="Введите email"
+                          Disabled="IsSubmitting"
+                          Immediate="true"
+                          autocomplete="email" />
+        </div>
+
+        <AsyncActionButton Class="auth-command"
+                           Text="Отправить повторно"
+                           BusyText="Отправляем…"
+                           Busy="IsSubmitting"
+                           ShowProgress="false"
+                           OnClick="SubmitAsync" />
+
+        <div class="auth-form-footer">
+            <p>
+                <a class="auth-link" href="@LoginHref">Вернуться ко входу</a>
+            </p>
+        </div>
+    </MudForm>
+}

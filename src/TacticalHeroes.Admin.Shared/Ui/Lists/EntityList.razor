@@ -1,0 +1,102 @@
+@typeparam TItem
+
+<PageLoadReporter Loading="Loading" HasError="@(!Loading && !string.IsNullOrWhiteSpace(LoadError))" />
+
+<div class="entity-list-host">
+<MudPaper Elevation="0" Class="entity-list">
+    <div class="list-toolbar">
+        <MudButton Variant="Variant.Text"
+                   Color="Color.Default"
+                   StartIcon="@(_filtersExpanded
+                       ? Icons.Material.Filled.ExpandLess
+                       : Icons.Material.Filled.ExpandMore)"
+                   Disabled="Loading"
+                   OnClick="ToggleFilters">
+            Фильтры
+        </MudButton>
+        @if (Sorting.Length > 0)
+        {
+            <MudButton Variant="Variant.Text"
+                       Disabled="Loading"
+                       OnClick="ResetSortingAsync">
+                Сбросить сортировку
+            </MudButton>
+        }
+        <MudIconButton Icon="@Icons.Material.Filled.Refresh"
+                       Color="Color.Default"
+                       Disabled="Loading"
+                       OnClick="OnRefresh"
+                       aria-label="@RefreshLabel" />
+    </div>
+
+    <ListFilters Expanded="_filtersExpanded"
+                 Loading="Loading"
+                 HasFilters="HasFilters"
+                 HasActiveFilters="HasActiveFilters"
+                 OnApply="OnApplyFilters"
+                 OnReset="OnResetFilters"
+                 ChildContent="@Filters" />
+
+    @if (Loading && Items is null)
+    {
+        <div class="loading-shell">
+            <MudSkeleton SkeletonType="SkeletonType.Rectangle"
+                         Height="52px"
+                         Class="skeleton-row" />
+            <MudSkeleton SkeletonType="SkeletonType.Rectangle"
+                         Height="52px"
+                         Class="skeleton-row" />
+            <MudSkeleton SkeletonType="SkeletonType.Rectangle"
+                         Height="52px" />
+        </div>
+    }
+    else if (!string.IsNullOrWhiteSpace(LoadError))
+    {
+        <MudAlert Severity="Severity.Warning"
+                  Variant="Variant.Outlined"
+                  Square="true">
+            <MudStack Row="true"
+                      AlignItems="AlignItems.Center"
+                      Justify="Justify.SpaceBetween">
+                <span>@LoadError</span>
+                <MudButton Variant="Variant.Text"
+                           Color="Color.Warning"
+                           Disabled="Loading"
+                           OnClick="OnRefresh">
+                    Повторить
+                </MudButton>
+            </MudStack>
+        </MudAlert>
+    }
+    else if (Items is not null)
+    {
+        <MudDataGrid T="TItem"
+                     @ref="_grid"
+                     @key="(Items, string.Join('|', Sorting))"
+                     ServerData="GetGridPageAsync"
+                     SortMode="SortMode.Multiple"
+                     AllowUnsorted="true"
+                     SortDefinitions="_sortDefinitions"
+                     SortChanged="ChangeSortingAsync"
+                     Columns="Columns"
+                     Hover="true"
+                     Loading="Loading"
+                     ShowColumnOptions="false"
+                     Elevation="0"
+                     Class="list-table">
+            <NoRecordsContent>
+                <div class="empty-table">@EmptyText</div>
+            </NoRecordsContent>
+        </MudDataGrid>
+
+        <ListPagination PageNumber="PageNumber"
+                        PageSize="PageSize"
+                        TotalPages="TotalPages"
+                        TotalCount="TotalCount"
+                        VisibleItemCount="Items.Count"
+                        Disabled="Loading"
+                        PageNumberChanged="OnPageNumberChanged"
+                        PageSizeChanged="OnPageSizeChanged" />
+    }
+</MudPaper>
+</div>
