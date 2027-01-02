@@ -5,15 +5,22 @@
 <div class="entity-list-host">
 <MudPaper Elevation="0" Class="entity-list">
     <div class="list-toolbar">
-        <MudButton Variant="Variant.Text"
-                   Color="Color.Default"
-                   StartIcon="@(_filtersExpanded
-                       ? Icons.Material.Filled.ExpandLess
-                       : Icons.Material.Filled.ExpandMore)"
-                   Disabled="Loading"
-                   OnClick="ToggleFilters">
-            Фильтры
-        </MudButton>
+        @if (ToolbarStart is not null)
+        {
+            @ToolbarStart
+        }
+        else
+        {
+            <MudButton Variant="Variant.Text"
+                       Color="Color.Default"
+                       StartIcon="@(_filtersExpanded
+                           ? Icons.Material.Filled.ExpandLess
+                           : Icons.Material.Filled.ExpandMore)"
+                       Disabled="Loading"
+                       OnClick="ToggleFilters">
+                Фильтры
+            </MudButton>
+        }
         @if (Sorting.Length > 0)
         {
             <MudButton Variant="Variant.Text"
@@ -29,13 +36,16 @@
                        aria-label="@RefreshLabel" />
     </div>
 
-    <ListFilters Expanded="_filtersExpanded"
-                 Loading="Loading"
-                 HasFilters="HasFilters"
-                 HasActiveFilters="HasActiveFilters"
-                 OnApply="OnApplyFilters"
-                 OnReset="OnResetFilters"
-                 ChildContent="@Filters" />
+    @if (ToolbarStart is null)
+    {
+        <ListFilters Expanded="_filtersExpanded"
+                     Loading="Loading"
+                     HasFilters="HasFilters"
+                     HasActiveFilters="HasActiveFilters"
+                     OnApply="OnApplyFilters"
+                     OnReset="OnResetFilters"
+                     ChildContent="@Filters" />
+    }
 
     @if (Loading && Items is null)
     {

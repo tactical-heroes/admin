@@ -9,6 +9,27 @@ namespace TacticalHeroes.Admin.Modules.FileManager.ComponentTests;
 
 public sealed class FileManagerAdminModuleTests
 {
+    [Theory(DisplayName = "AddFileManagerAdminModule should allow any read permission when browsing folders")]
+    [InlineData(Permissions.Avatars.Read, true)]
+    [InlineData(Permissions.PersonalFiles.ReadOwn, true)]
+    [InlineData(Permissions.PersonalFiles.ReadAll, true)]
+    [InlineData(Permissions.PersonalFiles.CreateAll, false)]
+    public async Task AddFileManagerAdminModule_Should_AllowAnyReadPermission_When_BrowsingFolders(
+        string permission, bool expected)
+    {
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddFileManagerAdminModule();
+        await using var provider = services.BuildServiceProvider();
+        var authorization = provider.GetRequiredService<IAuthorizationService>();
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+            [new Claim(PermissionAccess.ClaimType, permission)], "Test"));
+
+        var result = await authorization.AuthorizeAsync(user, null, FileManagerAdminModule.BrowsePolicy);
+
+        result.Succeeded.ShouldBe(expected);
+    }
+
     [Theory(DisplayName = "AddFileManagerAdminModule should register exact policies when permissions are evaluated")]
     [InlineData("file-manager.avatars.read")]
     [InlineData("file-manager.avatars.create")]

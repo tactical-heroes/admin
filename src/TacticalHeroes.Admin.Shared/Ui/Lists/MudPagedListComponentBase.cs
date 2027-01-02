@@ -25,7 +25,34 @@ public abstract class MudPagedListComponentBase<
     Func<int, int, TFilter, string[], CancellationToken, Task<Result<PaginationResult<TItem>>>> loadAsync,
     string listRoute,
     NavigationManager navigation)
+    : MudPagedComponentBase<PaginationResult<TItem>, TFilter>(loadAsync, listRoute, navigation)
+    where TFilter : notnull, new()
+{
+    protected int TotalPages => Page?.TotalPages ?? 0;
+
+    protected long TotalCount => Page?.TotalCount ?? 0;
+
+    protected async Task OnItemRemovedAsync()
+    {
+        if (Page?.Items.Count == 1 && CurrentPageNumber > 1)
+        {
+            ChangePage(CurrentPageNumber - 1);
+        }
+        else
+        {
+            await LoadPageAsync();
+        }
+    }
+}
+
+public abstract class MudPagedComponentBase<
+    TPage,
+    [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] TFilter>(
+    Func<int, int, TFilter, string[], CancellationToken, Task<Result<TPage>>> loadAsync,
+    string listRoute,
+    NavigationManager navigation)
     : CancelableComponentBase
+    where TPage : class
     where TFilter : notnull, new()
 {
     private long _loadVersion;
@@ -45,7 +72,7 @@ public abstract class MudPagedListComponentBase<
     public int? PageSize { get; set; }
 
     [PersistentState(AllowUpdates = true)]
-    public PaginationResult<TItem>? Page { get; set; }
+    public TPage? Page { get; set; }
 
     [PersistentState(AllowUpdates = true)]
     public string? LoadError { get; set; }
@@ -68,10 +95,6 @@ public abstract class MudPagedListComponentBase<
         : 1;
 
     protected int CurrentPageSize => PaginationOptions.NormalizePageSize(PageSize);
-
-    protected int TotalPages => Page?.TotalPages ?? 0;
-
-    protected long TotalCount => Page?.TotalCount ?? 0;
 
     protected bool HasActiveFilter => !FiltersEqual(
         AppliedFilter,
@@ -107,7 +130,7 @@ public abstract class MudPagedListComponentBase<
 
         try
         {
-            Result<PaginationResult<TItem>> result = await loadAsync(
+            Result<TPage> result = await loadAsync(
                 pageNumber,
                 pageSize,
                 filter,
@@ -180,18 +203,6 @@ public abstract class MudPagedListComponentBase<
             pageNumber,
             pageSize,
             AppliedSorting));
-    }
-
-    protected async Task OnItemRemovedAsync()
-    {
-        if (Page?.Items.Count == 1 && CurrentPageNumber > 1)
-        {
-            ChangePage(CurrentPageNumber - 1);
-        }
-        else
-        {
-            await LoadPageAsync();
-        }
     }
 
     private bool MatchesCurrentRoute()

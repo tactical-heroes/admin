@@ -1,0 +1,62 @@
+.folder-path,
+.folder-path ol,
+.folder-path li,
+.folder-entry,
+.file-entry {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    gap: 0.5rem;
+    overflow-wrap: anywhere;
+}
+
+.folder-path {
+    flex: 1 1 14rem;
+    padding: 0.25rem;
+}
+
+.folder-path ol {
+    flex-wrap: wrap;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.folder-path [aria-current],
+.folder-entry {
+    font-weight: 600;
+}
+
+.folder-path a {
+    color: var(--mud-palette-text-secondary);
+}
+
+.folder-entry,
+.file-entry {
+    color: var(--mud-palette-text-primary);
+    gap: 0.75rem;
+}
+
+.folder-entry ::deep svg {
+    color: #d99525;
+}
+
+.folder-path a:hover,
+.folder-entry:hover {
+    color: var(--mud-palette-primary);
+    text-decoration: underline;
+}
+
+.file-size {
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+    color: var(--mud-palette-text-secondary);
+}
+
+@media (max-width: 599px) {
+    .folder-path,
+    .folder-path ol,
+    .folder-path li {
+        gap: 0.125rem;
+    }
+}

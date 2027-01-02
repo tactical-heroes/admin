@@ -36,6 +36,9 @@ public partial class EntityList<TItem>
     public string RefreshLabel { get; set; } = string.Empty;
 
     [Parameter]
+    public RenderFragment? ToolbarStart { get; set; }
+
+    [Parameter]
     public RenderFragment? Filters { get; set; }
 
     [Parameter]
