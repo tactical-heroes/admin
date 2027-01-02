@@ -1,6 +1,6 @@
 image:
-  tag: "0"
+  tag: production-395
 
 migrations:
   image:
-    tag: "0"
+    tag: production-395
