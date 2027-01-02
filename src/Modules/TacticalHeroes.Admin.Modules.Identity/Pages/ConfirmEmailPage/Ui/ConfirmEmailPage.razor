@@ -1,0 +1,63 @@
+@inherits CancelableComponentBase
+@attribute [Route(IdentityRoutes.ConfirmEmail)]
+@attribute [AllowAnonymous]
+@layout AccountLayout
+
+@using TacticalHeroes.Admin.Modules.Identity.Widgets.Auth
+
+<PageTitle>Подтверждение email · @(Branding.GameName)</PageTitle>
+
+<AuthenticationShell>
+<div class="auth-form">
+    @if (!HasValidParameters)
+    {
+        <header class="auth-form-header">
+            <MudIcon Icon="@Icons.Material.Outlined.LinkOff" Class="auth-state-icon" />
+            <h1 class="auth-form-title">Ссылка недействительна</h1>
+            <p class="auth-form-copy">В ссылке не хватает данных для подтверждения email.</p>
+        </header>
+        <AuthenticationFeedback Message="Запросите новое письмо подтверждения." />
+        <a class="auth-command"
+           href="@(IdentityRoutes.LoginPage(mode: LoginMode.Confirmation))">
+            Запросить новую ссылку
+        </a>
+    }
+    else if (ConfirmationResult is null)
+    {
+        <header class="auth-form-header">
+            <MudIcon Icon="@Icons.Material.Outlined.MarkEmailUnread" Class="auth-state-icon" />
+            <h1 class="auth-form-title">Подтверждаем email</h1>
+            <p class="auth-form-copy">Проверяем одноразовую ссылку…</p>
+        </header>
+        <div class="auth-progress" role="status" aria-label="Подтверждение email"></div>
+    }
+    else if (ConfirmationResult.IsSuccess)
+    {
+        <header class="auth-form-header">
+            <MudIcon Icon="@Icons.Material.Outlined.Verified" Class="auth-state-icon" />
+            <h1 class="auth-form-title">Email подтверждён</h1>
+            <p class="auth-form-copy">Аккаунт готов к использованию.</p>
+        </header>
+        <AuthenticationFeedback Message="@($"Теперь можно войти в {Branding.GameName}.")"
+                                Severity="Severity.Success" />
+        <a class="auth-command"
+           href="@IdentityRoutes.Challenge()"
+           data-enhance-nav="false">
+            Перейти ко входу
+        </a>
+    }
+    else
+    {
+        <header class="auth-form-header">
+            <MudIcon Icon="@Icons.Material.Outlined.ErrorOutline" Class="auth-state-icon" />
+            <h1 class="auth-form-title">Не удалось подтвердить</h1>
+            <p class="auth-form-copy">Ссылка могла устареть или уже быть использована.</p>
+        </header>
+        <AuthenticationFeedback Message="@ConfirmationError" />
+        <a class="auth-command"
+           href="@(IdentityRoutes.LoginPage(mode: LoginMode.Confirmation))">
+            Запросить новую ссылку
+        </a>
+    }
+</div>
+</AuthenticationShell>

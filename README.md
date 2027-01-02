@@ -1,105 +1,176 @@
 # Tactical Heroes Admin
 
-Административная панель Tactical Heroes на .NET 10 и Blazor Web App.
+Administrative web application for Tactical Heroes.
 
-## Технологии
+## Stack
 
-- Blazor Interactive Auto: первый вход работает через Interactive Server, WebAssembly загружается в фоне и используется на последующих входах;
-- MudBlazor для интерфейса;
-- YARP как same-origin BFF/API gateway для браузерного клиента;
-- Kiota для строготипизированного клиента по OpenAPI.
+- .NET 10
+- ASP.NET Core
+- Blazor Web App with Interactive Auto render mode
+- MudBlazor
+- YARP
+- Kiota
+- Docker
+- Helm
+- GitHub Actions
 
-## Структура
+## Local Development
 
-```text
-src/
-  TacticalHeroes.Admin/         ASP.NET Core host и YARP-BFF
-  TacticalHeroes.Admin.Client/  Auto-интерактивный UI
-    App/                         композиция, routing и layout
-    Pages/                       страницы маршрутов
-    Features/                    пользовательские сценарии редактирования
-    Entities/                    модели и API-адаптеры Roles/Users
-    Shared/                      общие API- и UI-примитивы
-  TacticalHeroes.Admin.Api/     Kiota-клиент, генерируемый при сборке в obj
-openapi/                         зафиксированный OpenAPI-контракт
+Restore packages:
+
+```bash
+dotnet restore TacticalHeroes.Admin.slnx
 ```
 
-Структура Client-проекта адаптирует Feature-Sliced Design к Blazor. Зависимости
-на транспортные Kiota-модели остаются в `Entities/*/Api`, страницы работают с
-UI-моделями.
+Build the solution:
 
-## Локальный запуск
-
-```powershell
-dotnet restore .\TacticalHeroes.Admin.slnx
-dotnet run --project .\src\TacticalHeroes.Admin
+```bash
+dotnet build TacticalHeroes.Admin.slnx --configuration Release
 ```
 
-По умолчанию используется
-`https://dev.api.tactical-heroes.panixida.ru`. Адрес задаётся параметром
-`TacticalHeroesApi:BaseUrl` и может быть переопределён через environment variable:
+Run tests:
 
-```powershell
-$env:TacticalHeroesApi__BaseUrl = "https://api.example.com"
-dotnet run --project .\src\TacticalHeroes.Admin
+```bash
+dotnet test TacticalHeroes.Admin.slnx --configuration Release
 ```
 
-Dev API сейчас требует авторизацию и возвращает `401 Unauthorized` для Roles и
-Users. Авторизация сознательно не реализована на этом этапе; интерфейс показывает
-понятное состояние ошибки.
+Apply the [Admin migrations](#data-protection-keys), then run the application:
 
-## OpenAPI и генерация API-клиента
-
-OpenAPI-контракт хранится в `openapi/tactical-heroes.json`. При сборке проекта
-`TacticalHeroes.Admin.Api` MSBuild автоматически восстанавливает локальный Kiota
-tool, генерирует ветки Roles/Users в `obj` и подключает их к компиляции. Generated-
-исходники не хранятся в Git. В `servers` используется относительный URL `/`,
-поэтому сгенерированный клиент не привязан к окружению. Server render получает
-адрес API из `TacticalHeroesApi:BaseUrl`, а WASM обращается к same-origin YARP BFF.
-
-Чтобы обновить сам контракт:
-
-```powershell
-Invoke-WebRequest `
-  -Uri "https://dev.api.tactical-heroes.panixida.ru/openapi/v1.json" `
-  -OutFile ".\openapi\tactical-heroes.json"
-
-dotnet build .\TacticalHeroes.Admin.slnx
+```bash
+dotnet run --project src/TacticalHeroes.Admin/TacticalHeroes.Admin.csproj --launch-profile https
 ```
 
-## Docker
+Local UI and login use `https://localhost:5173` with the dev API. Register
+this origin's `/oauth/callback` and `/oauth/logout-callback` in the API client.
 
-```powershell
-docker build `
-  --file .\src\TacticalHeroes.Admin\Dockerfile `
-  --tag tactical-heroes-admin:local `
-  .
+## Repository Layout
 
-docker run --rm `
-  --publish 8080:8080 `
-  --env "TacticalHeroesApi__BaseUrl=https://api.example.com" `
-  --name tactical-heroes-admin `
-  tactical-heroes-admin:local
+- `src/TacticalHeroes.Admin/` - ASP.NET Core host and same-origin YARP gateway.
+- `src/TacticalHeroes.Admin.Client/` - Interactive Auto application shell, routing, layouts, and module composition.
+- `src/Modules/` - module RCL projects: Identity for account and access management, Compendium for game content administration.
+- `src/TacticalHeroes.Admin.Api/` - generated Kiota client and shared API transport primitives.
+- `src/TacticalHeroes.Admin.Shared/` - reusable presentation primitives without domain dependencies.
+- `tests/` - module component, API unit, shared component, and architecture tests.
+- `openapi/` - pinned Tactical Heroes API contract.
+- `deploy/helm/` - Helm deployment values.
+
+## Initialization Notes
+
+### Data Protection keys
+
+The server stores Data Protection keys in `admin.data_protection_keys` in the
+existing API database, with migration history in `admin.__ef_migrations_history`.
+Set `ConnectionStrings:PostgreSqlConnectionString` in configuration or override
+the local default through `ConnectionStrings__PostgreSqlConnectionString`.
+Development and production use separate databases.
+
+Local defaults target `tactical-heroes` on `localhost:5432`; override the
+connection string for other credentials.
+
+Local development requires PostgreSQL and the Admin migrations. The core migrator
+generates and applies migrations using `appsettings.Migrator.json`:
+
+```bash
+dotnet build tools/TacticalHeroes.Admin.Ef.Migrator
+cd tools/TacticalHeroes.Admin.Ef.Migrator/bin/Debug/net10.0
+dotnet TacticalHeroes.Admin.Ef.Migrator.dll
 ```
 
-Контейнер запускает единый ASP.NET Core host: он отдаёт SSR, обслуживает
-Interactive Server, раздаёт WebAssembly и проксирует `/api` через YARP.
+Review and commit generated migrations. Deployment runs the migration Job before
+the application. The first switch to database keys may require signing in again;
+subsequent pod replacements reuse the saved keys.
 
-Для Kubernetes ingress должен поддерживать WebSocket upgrade. При нескольких
-репликах на фазе Interactive Server нужна session affinity. В образе включена
-обработка `X-Forwarded-For` и `X-Forwarded-Proto` для TLS termination на ingress.
+### Application composition
 
-## CI/CD
+The ASP.NET Core host renders one application on the server, serves the
+WebAssembly client, and proxies browser API requests through YARP. UI modules
+are Razor Class Libraries registered explicitly by the client shell; they are
+not separate SPAs or deployments. The shell and each module expose route
+contracts with route templates and typed URL builders; components do not own
+raw internal route strings. Kiota client code is generated from
+`openapi/tactical-heroes.json` into the API project's intermediate output during
+the build and is not committed to the repository.
 
-GitHub Actions проверяет форматирование и Release-сборку. В pull request также
-собирается Docker-образ без публикации. После push в `development` или `main`
-образ публикуется с тегами `<run_number>` и
-`<development|production>-<run_number>`.
+Users support multiple roles and permission matrices. UI visibility follows
+permissions; the API enforces access independently. Apply the API's
+`RemoveNonPermissionClaims` migration (deletes non-permission claims) before
+deploying this frontend, then sign in again.
 
-Для reusable workflows должны быть настроены:
+Successful API responses with `X-Session-Refresh-Required: true` trigger a session
+refresh and reload the current page, preserving its query string and fragment.
+Authenticated clients also refresh after API `401` responses. HTML page loads,
+including F5, validate the access token through OIDC userinfo before rendering.
+Page requests are identified by Blazor endpoint metadata, without URL prefix checks.
+Revoked access tokens trigger a refresh that updates the session cookie and UI
+claims. API and OIDC protocol requests do not perform this additional check.
+There is no background polling. The API must preserve refresh tokens for normal
+permission changes; blocked users and revoked sessions must still fail refresh.
 
-- variables: `PROJECT_FOLDER=.`, `REGISTRY_URL`, `REGISTRY_IMAGE_PREFIX`,
-  `SERVICE_NAME`;
-- secrets: `REGISTRY_USER`, `REGISTRY_TOKEN`.
+The client shell and module RCLs follow Feature-Sliced Design. Each `Pages` slice
+owns its route, form models, validators, and API adapters. Create and update flows
+use separate page slices; reusable domain controls belong in `Entities`.
+List filters, page numbers, and sorting are query-string state, so list views can be
+bookmarked and restored. Repeated `sort` parameters preserve sort priority, for example
+`?sort=name&sort=-id`. Fields use camelCase; a leading `-` means descending and no prefix means ascending.
+Legacy `Field:asc` / `Field:desc` links remain supported. API requests still use
+`field:asc` / `field:desc`. Click column headings to cycle ascending, descending,
+and no sorting; Ctrl/Command + click adds columns in selection order, and Alt + click
+removes a criterion. Lists use MudDataGrid with server-side ordering and the shared
+page-size selector and numbered pagination. Sorting changes
+reset the page while retaining filters and page size. The status display name column
+is not sortable until the API supports translating its projection to SQL.
+Razor markup, component code, and isolated styles are kept in `.razor`,
+`.razor.cs`, and `.razor.css` files respectively. Architecture tests enforce
+the allowed FSD folders, dependency direction, module isolation, typed route
+state, and Razor file conventions.
 
-`REGISTRY_TOKEN` должен иметь право публикации образов в выбранный registry.
+### Observability
+
+The server host uses `PANiXiDA.Core.Observability` to export .NET runtime and HTTP
+metrics, application logs, and distributed traces over OTLP. The same NuGet package
+is referenced by the WebAssembly client with its browser extension. Helm values
+send telemetry to the platform collector and set separate service names for development and production:
+`tactical-heroes-admin-development` and `tactical-heroes-admin-production`.
+
+Core's `AddAspNetCoreInstrumentation()` already subscribes to the built-in .NET 10
+Blazor meters; the admin does not need to register them again:
+
+- `Microsoft.AspNetCore.Components`: navigation and event-handler duration.
+- `Microsoft.AspNetCore.Components.Lifecycle`: parameter updates and render batches.
+- `Microsoft.AspNetCore.Components.Server.Circuits`: active circuits in memory,
+  connected circuits, and circuit lifetime. A circuit represents a browser tab,
+  not a unique user. These measurements cover server execution, not browser WASM.
+
+YARP participates in tracing alongside ASP.NET Core and HTTP client instrumentation.
+Proxied API requests retain the trace ID and upstream sampling decision while
+receiving a child span context, so the admin and API spans belong to one trace.
+
+For local collection, set `OTEL_SERVICE_NAME=tactical-heroes-admin-local` and
+`OTEL_EXPORTER_OTLP_ENDPOINT` to an accessible collector (the SDK default is
+`http://localhost:4317`). No collector credentials belong in source control.
+
+After deployment, select the admin service in Application Telemetry and inspect
+runtime memory, GC, JIT, and HTTP metrics. Blazor circuit and component metrics
+are exported separately and need matching Grafana queries/panels. Compare a
+warmed-up process with connected and disconnected circuits when investigating
+memory; process memory growth is not a per-user allocation measurement.
+
+### WebAssembly telemetry through the BFF
+
+The host and WASM client use the `PANiXiDA.Core.Observability` SDK, pinned in
+`global.json`. The client calls `builder.AddObservability()` before `Build()` and
+`host.UseObservability()` afterwards.
+
+The host enables the Core relay with `BrowserTelemetry:Enabled=true` and maps it
+with `app.MapBrowserTelemetry()`. `AuthorizationPolicy` selects the admin policy.
+
+Client `wwwroot/appsettings.json` sets `OTEL_EXPORTER_OTLP_ENDPOINT` to `/telemetry`.
+Blazor/HTTP traces, metrics, and `ILogger` records reach the Collector through the
+BFF after sign-in. Removing the endpoint disables export. Telemetry does not renew
+the session, and browser credentials are not forwarded to the Collector.
+
+Host settings `BrowserTelemetry:CollectorEndpoint` and `BrowserTelemetry:ServiceName`
+select the frontend receiver (port 4319) and service identity. Keep request limits
+aligned: client `OpenTelemetry:Otlp:MaxRequestSizeBytes` <= BFF
+`BrowserTelemetry:MaxRequestBodySize` <= Collector `observability.frontendTelemetry.maxRequestBodySize`
+(default 1 MiB). The BFF permits up to 120 requests per minute per user.

@@ -1,2 +1,6 @@
 image:
-  tag: production-5
+  tag: "0"
+
+migrations:
+  image:
+    tag: "0"

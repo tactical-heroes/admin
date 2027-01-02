@@ -1,16 +1,31 @@
+using Microsoft.AspNetCore.Mvc;
+
+using PANiXiDA.Core.Observability;
+
+using TacticalHeroes.Admin.Client.App.Composition;
+using TacticalHeroes.Admin.Client.App.Routing;
 using TacticalHeroes.Admin.Components;
-using TacticalHeroes.Admin.Client.Shared.Api;
-using TacticalHeroes.Admin.Infrastructure.Api;
+using TacticalHeroes.Admin.Infrastructure.Authentication.DependencyInjection;
+using TacticalHeroes.Admin.Infrastructure.Authentication.Endpoints;
+using TacticalHeroes.Admin.Infrastructure.Authentication.Tokens;
+using TacticalHeroes.Admin.Infrastructure.DataProtection;
 using TacticalHeroes.Admin.Infrastructure.Proxy;
 
 var builder = WebApplication.CreateBuilder(args);
-var apiBaseUri = builder.Configuration.GetTacticalHeroesApiBaseUri();
 
+builder.AddObservability();
+
+builder.Services.AddTacticalHeroesAdminClient(
+    builder.Configuration,
+    authenticationProviderFactory: services =>
+        services.GetRequiredService<ServerAccessTokenAuthenticationProvider>());
+builder.Services.AddAdminAuthentication(builder.Configuration);
+builder.Services.AddAdminDataProtection(builder.Configuration);
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents()
-    .AddInteractiveWebAssemblyComponents();
-builder.Services.AddTacticalHeroesAdminClient(_ => apiBaseUri);
-builder.Services.AddTacticalHeroesProxy(apiBaseUri);
+    .AddInteractiveWebAssemblyComponents()
+    .AddAuthenticationStateSerialization(options => options.SerializeAllClaims = true);
+builder.Services.AddTacticalHeroesProxy(builder.Configuration);
 builder.Services.AddHealthChecks();
 
 var app = builder.Build();
@@ -21,20 +36,29 @@ if (app.Environment.IsDevelopment())
 }
 else
 {
-    app.UseExceptionHandler("/Error", createScopeForErrors: true);
+    app.UseExceptionHandler(AdminRoutes.Error, createScopeForErrors: true);
     app.UseHsts();
 }
 
-app.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages: true);
+app.UseStatusCodePagesWithReExecute(AdminRoutes.NotFound, createScopeForStatusCodePages: true);
 app.UseHttpsRedirection();
+app.UseRouting();
+app.UseAuthentication();
+app.UseAuthorization();
 app.UseAntiforgery();
 
-app.MapStaticAssets();
+app.MapStaticAssets()
+    .GroupStaticAssetMetrics()
+    .ShortCircuit();
 app.MapHealthChecks("/health");
-app.MapReverseProxy();
+app.MapReverseProxy()
+    .WithMetadata(new SkipStatusCodePagesAttribute());
+app.MapAdminAuthentication();
+app.MapBrowserTelemetry();
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode()
     .AddInteractiveWebAssemblyRenderMode()
-    .AddAdditionalAssemblies(typeof(TacticalHeroes.Admin.Client._Imports).Assembly);
+    .AddAdditionalAssemblies(
+        [typeof(TacticalHeroes.Admin.Client._Imports).Assembly, .. AdminModules.Assemblies]);
 
-app.Run();
+await app.RunAsync();

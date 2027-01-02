@@ -1,0 +1,97 @@
+@font-face {
+    font-family: "TH Cinzel";
+    src: url("/_content/TacticalHeroes.Admin.Modules.Identity/fonts/cinzel-regular.woff2") format("woff2");
+    font-display: swap;
+    font-style: normal;
+    font-weight: 400;
+}
+
+@font-face {
+    font-family: "TH Cinzel";
+    src: url("/_content/TacticalHeroes.Admin.Modules.Identity/fonts/cinzel-bold.woff2") format("woff2");
+    font-display: swap;
+    font-style: normal;
+    font-weight: 700;
+}
+
+@font-face {
+    font-family: "TH Cormorant";
+    src: url("/_content/TacticalHeroes.Admin.Modules.Identity/fonts/cormorant-garamond-medium.woff2") format("woff2");
+    font-display: swap;
+    font-style: normal;
+    font-weight: 500;
+}
+
+@font-face {
+    font-family: "TH Cormorant";
+    src: url("/_content/TacticalHeroes.Admin.Modules.Identity/fonts/cormorant-garamond-semibold.woff2") format("woff2");
+    font-display: swap;
+    font-style: normal;
+    font-weight: 600;
+}
+
+@font-face {
+    font-family: "TH Inter";
+    src: url("/_content/TacticalHeroes.Admin.Modules.Identity/fonts/inter-medium.woff2") format("woff2");
+    font-display: swap;
+    font-style: normal;
+    font-weight: 500;
+}
+
+.account-layout {
+    position: relative;
+    min-height: 100dvh;
+    isolation: isolate;
+    overflow: hidden;
+    background: #080705 url("/_content/TacticalHeroes.Admin.Modules.Identity/images/realm-battlefield/desktop.webp") center / cover no-repeat fixed;
+    background-image: image-set(
+        url("/_content/TacticalHeroes.Admin.Modules.Identity/images/realm-battlefield/desktop.avif") type("image/avif"),
+        url("/_content/TacticalHeroes.Admin.Modules.Identity/images/realm-battlefield/desktop.webp") type("image/webp"));
+}
+
+@media (max-width: 900px) and (orientation: portrait) {
+    .account-layout {
+        background-image: url("/_content/TacticalHeroes.Admin.Modules.Identity/images/realm-battlefield/mobile.webp");
+        background-image: image-set(
+            url("/_content/TacticalHeroes.Admin.Modules.Identity/images/realm-battlefield/mobile.avif") type("image/avif"),
+            url("/_content/TacticalHeroes.Admin.Modules.Identity/images/realm-battlefield/mobile.webp") type("image/webp"));
+    }
+}
+
+.account-layout::after {
+    position: fixed;
+    z-index: 0;
+    inset: 0;
+    background:
+        linear-gradient(90deg, transparent 0%, transparent 48%, rgba(7, 5, 4, 0.12) 62%, rgba(7, 5, 4, 0.52) 100%),
+        radial-gradient(ellipse at center, transparent 52%, rgba(0, 0, 0, 0.38) 100%);
+    content: "";
+    pointer-events: none;
+}
+
+.account-content {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    min-height: 100dvh;
+    align-items: center;
+    justify-content: flex-end;
+    padding: clamp(1rem, 2.2vw, 2rem);
+}
+
+@media (max-width: 900px) {
+    .account-layout {
+        overflow: auto;
+        background-position: 44% center;
+    }
+
+    .account-layout::after {
+        background: rgba(5, 4, 3, 0.66);
+    }
+
+    .account-content {
+        align-items: flex-start;
+        justify-content: center;
+        padding: 1rem;
+    }
+}

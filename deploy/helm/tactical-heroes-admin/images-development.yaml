@@ -1,2 +1,6 @@
 image:
-  tag: development-4
+  tag: development-390
+
+migrations:
+  image:
+    tag: development-390
