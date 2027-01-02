@@ -1,4 +1,4 @@
-@typeparam TEnumeration where TEnumeration : class, IEnumeration
+@typeparam TEnumeration where TEnumeration : struct, Enum
 @inherits CancelableComponentBase
 
 <LoadableContent Loading="IsLoading"
@@ -6,7 +6,8 @@
                  OnRetry="LoadAsync"
                  LoadingHeight="56px">
     <ChildContent>
-        <EnumerationSelect Items="EnumerationItems"
+        <EnumerationSelect TEnumeration="TEnumeration"
+                           Items="EnumerationItems"
                            Value="@Value"
                            ValueChanged="ValueChanged"
                            For="For"

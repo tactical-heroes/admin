@@ -43,4 +43,29 @@ public sealed class FileManagerAdminModuleTests
         allowed.Succeeded.ShouldBeTrue();
         rejected.Succeeded.ShouldBeFalse();
     }
+
+    [Theory(DisplayName = "AddFileManagerAdminModule should require a matching grant when folder policies are evaluated")]
+    [InlineData(Permissions.PersonalFiles.ReadOwn, true, false)]
+    [InlineData(Permissions.PersonalFiles.ReadAll, true, false)]
+    [InlineData(Permissions.Avatars.Read, true, false)]
+    [InlineData(Permissions.PersonalFiles.CreateOwn, false, true)]
+    [InlineData(Permissions.PersonalFiles.CreateAll, false, true)]
+    [InlineData(Permissions.Avatars.Create, false, true)]
+    [InlineData(Permissions.Avatars.Update, false, false)]
+    public async Task AddFileManagerAdminModule_Should_RequireMatchingGrant_When_FolderPoliciesAreEvaluated(
+        string grant, bool read, bool create)
+    {
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddFileManagerAdminModule();
+        await using var provider = services.BuildServiceProvider();
+        var authorization = provider.GetRequiredService<IAuthorizationService>();
+        var user = new ClaimsPrincipal(new ClaimsIdentity([new Claim(PermissionAccess.ClaimType, grant)], "Test"));
+
+        var list = await authorization.AuthorizeAsync(user, null, FileManagerAdminModule.ReadFolders);
+        var add = await authorization.AuthorizeAsync(user, null, FileManagerAdminModule.CreateFolders);
+
+        list.Succeeded.ShouldBe(read);
+        add.Succeeded.ShouldBe(create);
+    }
 }

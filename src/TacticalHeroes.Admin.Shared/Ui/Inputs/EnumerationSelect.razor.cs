@@ -6,19 +6,20 @@ using MudBlazor;
 
 namespace TacticalHeroes.Admin.Shared.Ui.Inputs;
 
-public partial class EnumerationSelect
+public partial class EnumerationSelect<TEnumeration>
+    where TEnumeration : struct, Enum
 {
     [Parameter, EditorRequired]
-    public IReadOnlyCollection<IEnumeration> Items { get; set; } = [];
+    public IReadOnlyCollection<SelectOption<TEnumeration>> Items { get; set; } = [];
 
     [Parameter]
-    public string? Value { get; set; }
+    public TEnumeration? Value { get; set; }
 
     [Parameter]
-    public EventCallback<string?> ValueChanged { get; set; }
+    public EventCallback<TEnumeration?> ValueChanged { get; set; }
 
     [Parameter]
-    public Expression<Func<string>>? For { get; set; }
+    public Expression<Func<TEnumeration?>>? For { get; set; }
 
     [Parameter, EditorRequired]
     public string Label { get; set; } = string.Empty;
@@ -38,10 +39,10 @@ public partial class EnumerationSelect
     [Parameter]
     public string? ErrorText { get; set; }
 
-    private string GetDisplayName(string? name)
+    private string GetDisplayName(TEnumeration? value)
     {
-        return Items.FirstOrDefault(item => item.Name == name)?.DisplayName
-            ?? name
-            ?? string.Empty;
+        return value is { } selected
+            ? Items.FirstOrDefault(item => item.Id.Equals(selected))?.Name ?? selected.ToString()
+            : string.Empty;
     }
 }

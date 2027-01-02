@@ -1,5 +1,7 @@
 using MudBlazor;
 
+using TacticalHeroes.Admin.Api.Generated.Models;
+
 namespace TacticalHeroes.Admin.Modules.Identity.Pages.UserListPage.Model;
 
 public sealed class UserListItem
@@ -12,14 +14,14 @@ public sealed class UserListItem
 
     public bool IsConfirmed { get; set; }
 
-    public string Status { get; set; } = string.Empty;
+    public UserStatus? Status { get; set; }
 
     public string StatusDisplayName { get; set; } = string.Empty;
 
-    public Color StatusColor => Status.ToLowerInvariant() switch
+    public Color StatusColor => Status switch
     {
-        "active" => Color.Success,
-        "blocked" => Color.Error,
+        UserStatus.Active => Color.Success,
+        UserStatus.Blocked => Color.Error,
         _ => Color.Default,
     };
 }

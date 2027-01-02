@@ -25,8 +25,19 @@ public abstract class MudPagedListComponentBase<
     Func<int, int, TFilter, string[], CancellationToken, Task<Result<PaginationResult<TItem>>>> loadAsync,
     string listRoute,
     NavigationManager navigation)
+    : MudPagedListComponentBase<TItem, TFilter, PaginationResult<TItem>>(loadAsync, listRoute, navigation)
+    where TFilter : notnull, new();
+
+public abstract class MudPagedListComponentBase<
+    TItem,
+    [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] TFilter,
+    TPage>(
+    Func<int, int, TFilter, string[], CancellationToken, Task<Result<TPage>>> loadAsync,
+    string listRoute,
+    NavigationManager navigation)
     : CancelableComponentBase
     where TFilter : notnull, new()
+    where TPage : PaginationResult<TItem>
 {
     private long _loadVersion;
 
@@ -45,7 +56,7 @@ public abstract class MudPagedListComponentBase<
     public int? PageSize { get; set; }
 
     [PersistentState(AllowUpdates = true)]
-    public PaginationResult<TItem>? Page { get; set; }
+    public TPage? Page { get; set; }
 
     [PersistentState(AllowUpdates = true)]
     public string? LoadError { get; set; }
@@ -107,7 +118,7 @@ public abstract class MudPagedListComponentBase<
 
         try
         {
-            Result<PaginationResult<TItem>> result = await loadAsync(
+            Result<TPage> result = await loadAsync(
                 pageNumber,
                 pageSize,
                 filter,

@@ -9,22 +9,22 @@ namespace TacticalHeroes.Admin.Shared.Ui.Inputs;
 public partial class AsyncEnumerationSelect<TEnumeration>(
     IEnumerationProvider<TEnumeration> provider)
     : CancelableComponentBase
-    where TEnumeration : class, IEnumeration
+    where TEnumeration : struct, Enum
 {
     [PersistentState(AllowUpdates = true)]
-    public List<TEnumeration>? Items { get; set; }
+    public List<SelectOption<TEnumeration>>? Items { get; set; }
 
     [PersistentState(AllowUpdates = true)]
     public string? LoadError { get; set; }
 
     [Parameter]
-    public string? Value { get; set; }
+    public TEnumeration? Value { get; set; }
 
     [Parameter]
-    public EventCallback<string?> ValueChanged { get; set; }
+    public EventCallback<TEnumeration?> ValueChanged { get; set; }
 
     [Parameter]
-    public Expression<Func<string>>? For { get; set; }
+    public Expression<Func<TEnumeration?>>? For { get; set; }
 
     [Parameter, EditorRequired]
     public string Label { get; set; } = string.Empty;
@@ -49,7 +49,7 @@ public partial class AsyncEnumerationSelect<TEnumeration>(
 
     protected bool IsLoading { get; private set; }
 
-    protected IReadOnlyCollection<TEnumeration> EnumerationItems => Items ?? [];
+    protected IReadOnlyCollection<SelectOption<TEnumeration>> EnumerationItems => Items ?? [];
 
     protected override async Task OnInitializedAsync()
     {
@@ -69,7 +69,7 @@ public partial class AsyncEnumerationSelect<TEnumeration>(
 
         try
         {
-            Result<IReadOnlyList<TEnumeration>> result =
+            Result<IReadOnlyList<SelectOption<TEnumeration>>> result =
                 await provider.GetAllAsync(LifetimeToken);
 
             if (result.IsFailure)
@@ -91,12 +91,12 @@ public partial class AsyncEnumerationSelect<TEnumeration>(
     private async Task ApplyDefaultValueAsync()
     {
         if (!UseFirstAsDefault ||
-            !string.IsNullOrEmpty(Value) ||
+            Value.HasValue ||
             Items?.FirstOrDefault() is not { } defaultItem)
         {
             return;
         }
 
-        await ValueChanged.InvokeAsync(defaultItem.Name);
+        await ValueChanged.InvokeAsync(defaultItem.Id);
     }
 }

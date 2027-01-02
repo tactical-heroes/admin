@@ -1,0 +1,101 @@
+@inherits MudUpdateFormComponentBase<UpdateFolderFormModel, UpdateFolderFormModelValidator>
+@attribute [Route(FileManagerRoutes.FolderTemplate)]
+@attribute [Authorize(Policy = FileManagerAdminModule.ReadFolders)]
+@attribute [StreamRendering]
+
+@using TacticalHeroes.Admin.Modules.FileManager.Entities.Folders.Ui
+@using TacticalHeroes.Admin.Modules.FileManager.Entities.Owners.Ui
+@using TacticalHeroes.Admin.Modules.FileManager.Pages.UpdateFolderPage.Model
+
+<PageTitle>Редактирование папки · @(Branding.GameName)</PageTitle>
+
+<PageHeader Title="Редактирование папки"
+            Subtitle="Тип файлов и владельца можно изменить только для пустой папки">
+    <Actions>
+        <PageBackButton Href="@FileManagerRoutes.Folders" />
+    </Actions>
+</PageHeader>
+
+<LoadableContent Loading="IsLoading"
+                 LoadError="@LoadError"
+                 OnRetry="ReloadAsync">
+    <ChildContent>
+        <MudForm @ref="Form"
+                 Model="Model"
+                 Validation="@Validator.ValidateValue"
+                 @bind-IsValid="IsValid">
+            <EditSection Title="Данные папки">
+                <MudGrid Spacing="3">
+                    <MudItem xs="12" md="6">
+                        <MudTextField T="string"
+                                      @bind-Value="Model.Name"
+                                      For="@(() => Model.Name)"
+                                      Label="Название папки"
+                                      Variant="Variant.Outlined"
+                                      Error="@Errors.HasError(nameof(UpdateFolderFormModel.Name))"
+                                      ErrorText="@Errors.GetError(nameof(UpdateFolderFormModel.Name))"
+                                      MaxLength="255"
+                                      Disabled="@(IsSaving || !CanRename)" />
+                    </MudItem>
+                    <MudItem xs="12" md="6">
+                        <FileTypeSelect Value="@Model.AllowedFileType"
+                                        ValueChanged="Model.ChangeType"
+                                        For="@(() => Model.AllowedFileType)"
+                                        Error="@Errors.HasError(nameof(UpdateFolderFormModel.AllowedFileType))"
+                                        ErrorText="@Errors.GetError(nameof(UpdateFolderFormModel.AllowedFileType))"
+                                        Disabled="@(IsSaving || Model.ParentId.HasValue || !CanChangeType)" />
+                    </MudItem>
+                    <MudItem xs="12" md="6">
+                        @if (User.HasPermission(Permissions.ReadUsers))
+                        {
+                            <OwnerSelect Value="Model.UserId"
+                                         ValueChanged="@((Guid? owner) => Model.UserId = owner)"
+                                         For="@(() => Model.UserId)"
+                                         CurrentUserId="User.CurrentUserId"
+                                         Error="@Errors.HasError(nameof(UpdateFolderFormModel.UserId))"
+                                         ErrorText="@Errors.GetError(nameof(UpdateFolderFormModel.UserId))"
+                                         Disabled="@(IsSaving || Model.ParentId.HasValue || !CanChangeOwner)" />
+                        }
+                        else
+                        {
+                            <MudTextField T="Guid?" Label="ID владельца" Variant="Variant.Outlined"
+                                          Value="Model.UserId"
+                                          ValueChanged="@((Guid? owner) => Model.UserId = owner)"
+                                          For="@(() => Model.UserId)"
+                                          Error="@Errors.HasError(nameof(UpdateFolderFormModel.UserId))"
+                                          ErrorText="@Errors.GetError(nameof(UpdateFolderFormModel.UserId))"
+                                          Disabled="@(IsSaving || Model.ParentId.HasValue || !CanChangeOwner)" />
+                            @if (User.CurrentUserId.HasValue)
+                            {
+                                <MudButton OnClick="@(() => Model.UserId = User.CurrentUserId)"
+                                           Disabled="@(IsSaving || Model.ParentId.HasValue || !CanChangeOwner)">
+                                    Указать себя
+                                </MudButton>
+                            }
+                        }
+                    </MudItem>
+                    <MudItem xs="12" md="6">
+                        <FolderSelect @key="Model"
+                                      Value="Model.ParentId"
+                                      ValueChanged="ChangeParentAsync"
+                                      SelectedName="@Model.ParentName"
+                                      For="@(() => Model.ParentId)"
+                                      AllowedFileType="@(CanChangeType ? null : Model.AllowedFileType)"
+                                      UserId="@(CanChangeType || CanChangeOwner ? null : Model.UserId)"
+                                      ExcludedId="Id"
+                                      Error="@(ParentError is not null || Errors.HasError(nameof(UpdateFolderFormModel.ParentId)))"
+                                      ErrorText="@(ParentError ?? Errors.GetError(nameof(UpdateFolderFormModel.ParentId)))"
+                                      Disabled="@(IsSaving || !CanMove)" />
+                    </MudItem>
+                </MudGrid>
+            </EditSection>
+
+            @if (CanEdit)
+            {
+                <EditFormActions CancelHref="@FileManagerRoutes.Folders"
+                                 Busy="IsSaving"
+                                 OnSubmit="SubmitAsync" />
+            }
+        </MudForm>
+    </ChildContent>
+</LoadableContent>

@@ -1,4 +1,4 @@
-@typeparam TId where TId : notnull
+@typeparam TId
 @typeparam TOption where TOption : SelectOption<TId>
 @inherits CancelableComponentBase
 
@@ -8,6 +8,7 @@
                  LoadingHeight="56px">
     <ChildContent>
         <MudAutocomplete @ref="_autocomplete"
+                         @attributes="AutocompleteAttributes"
                          T="TId"
                          Value="@Value"
                          ValueChanged="SetValueAsync"
@@ -26,6 +27,7 @@
                          OnClearButtonClick="@(() => _autocomplete?.OpenMenuAsync() ?? Task.CompletedTask)"
                          ResetValueOnEmptyText="true"
                          ShowProgressIndicator="true"
+                         Disabled="Disabled"
                          Error="Error"
                          ErrorText="@ErrorText">
             <NoItemsTemplate>

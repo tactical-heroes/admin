@@ -4,10 +4,10 @@ using Microsoft.Extensions.DependencyInjection;
 
 using MudBlazor;
 
+using TacticalHeroes.Admin.Api.Generated.Models;
 using TacticalHeroes.Admin.Modules.Identity.Entities.Claims.Api;
 using TacticalHeroes.Admin.Modules.Identity.Entities.Roles.Api;
 using TacticalHeroes.Admin.Modules.Identity.Entities.Users.Api;
-using TacticalHeroes.Admin.Modules.Identity.Entities.Users.Model;
 using TacticalHeroes.Admin.Modules.Identity.Pages.ConfirmEmailPage.Api;
 using TacticalHeroes.Admin.Modules.Identity.Pages.CreateRolePage.Api;
 using TacticalHeroes.Admin.Modules.Identity.Pages.CreateUserPage.Api;
@@ -34,12 +34,12 @@ public static class IdentityAdminModule
                     "Роли",
                     IdentityRoutes.Roles,
                     Icons.Material.Filled.Security,
-                    Permissions.Roles.Read),
+                    [Permissions.Roles.Read]),
                 new(
                     "Пользователи",
                     IdentityRoutes.Users,
                     Icons.Material.Filled.Group,
-                    Permissions.Users.Read),
+                    [Permissions.Users.Read]),
             ]),
     ];
 

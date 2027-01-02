@@ -3,6 +3,7 @@
 @attribute [Authorize(Policy = Permissions.Users.Read)]
 @attribute [StreamRendering]
 
+@using TacticalHeroes.Admin.Api.Generated.Models
 @using TacticalHeroes.Admin.Modules.Identity.Pages.UserListPage.Model
 
 <PageTitle>Пользователи · @(Branding.GameName)</PageTitle>
@@ -62,7 +63,7 @@
                 @context.Item.Email
             </CellTemplate>
         </PropertyColumn>
-        <PropertyColumn T="UserListItem" TProperty="string" Property="item => item.Status" Title="Статус">
+        <PropertyColumn T="UserListItem" TProperty="UserStatus?" Property="item => item.Status" Title="Статус">
             <CellTemplate>
                 <MudChip T="string"
                          Size="Size.Small"

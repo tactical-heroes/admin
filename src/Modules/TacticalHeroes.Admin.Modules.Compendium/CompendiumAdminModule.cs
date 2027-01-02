@@ -31,17 +31,17 @@ public static class CompendiumAdminModule
                     "Фракции",
                     CompendiumRoutes.Factions,
                     Icons.Material.Filled.Flag,
-                    Permissions.Factions.Read),
+                    [Permissions.Factions.Read]),
                 new(
                     "Герои",
                     CompendiumRoutes.Heroes,
                     Icons.Material.Filled.Person,
-                    Permissions.Heroes.Read),
+                    [Permissions.Heroes.Read]),
                 new(
                     "Юниты",
                     CompendiumRoutes.Units,
                     Icons.Material.Filled.Groups,
-                    Permissions.Units.Read),
+                    [Permissions.Units.Read]),
             ]),
     ];
 

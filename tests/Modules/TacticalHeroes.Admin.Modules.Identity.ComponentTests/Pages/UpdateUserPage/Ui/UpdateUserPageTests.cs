@@ -10,6 +10,7 @@ using MudBlazor;
 using MudBlazor.Services;
 
 using TacticalHeroes.Admin.Api.DependencyInjection;
+using TacticalHeroes.Admin.Api.Generated.Models;
 using TacticalHeroes.Admin.Modules.Identity.Entities.Claims.Ui;
 using TacticalHeroes.Admin.Modules.Identity.Entities.Roles.Ui;
 using TacticalHeroes.Admin.Shared.Ui.Forms;
@@ -80,7 +81,7 @@ public sealed class UpdateUserPageTests : BunitContext
     {
         var component = Render<UpdateUserPageComponent>(parameters => parameters.Add(page => page.Id, _userId));
 
-        component.WaitForAssertion(() => component.FindComponent<EnumerationSelect>()
+        component.WaitForAssertion(() => component.FindComponent<EnumerationSelect<UserStatus>>()
             .Find("input").GetAttribute("value").ShouldBe("Active"));
     }
 
@@ -96,12 +97,30 @@ public sealed class UpdateUserPageTests : BunitContext
         {
             _handler.PutCount.ShouldBe(1);
             using var body = JsonDocument.Parse(_handler.RequestBody!);
+            body.RootElement.GetProperty("status").GetString().ShouldBe("Active");
             body.RootElement.GetProperty("roleIds").EnumerateArray().Select(value => value.GetGuid())
                 .ShouldBe([IdentityCatalogResponses.RoleId]);
             body.RootElement.GetProperty("claims").GetArrayLength().ShouldBe(0);
             Services.GetRequiredService<NavigationManager>().Uri
                 .ShouldEndWith(IdentityRoutes.Users);
         });
+    }
+
+    [Fact(DisplayName = "Submit should send the status name when a user is blocked")]
+    public async Task Submit_Should_SendStatusName_When_AUserIsBlocked()
+    {
+        var component = Render<UpdateUserPageComponent>(parameters => parameters.Add(page => page.Id, _userId));
+        component.WaitForElement(".permission-table");
+        var select = component.FindComponent<EnumerationSelect<UserStatus>>().Instance;
+
+        var blocked = select.Items.Single(item => item.Name == "Заблокирован");
+        await component.InvokeAsync(() => select.ValueChanged.InvokeAsync(blocked.Id));
+        component.Find(".submit-action").Click();
+
+        component.WaitForAssertion(() => _handler.PutCount.ShouldBe(1));
+        select.Items.Count.ShouldBe(2);
+        using var body = JsonDocument.Parse(_handler.RequestBody!);
+        body.RootElement.GetProperty("status").GetString().ShouldBe("Blocked");
     }
 
     [Theory(DisplayName = "Submit should send selected roles and catalog claims when access is edited")]
@@ -176,8 +195,18 @@ public sealed class UpdateUserPageTests : BunitContext
                         [
                           {
                             "id": 1,
-                            "name": "active",
+                            "name": "Active",
                             "displayName": "Active"
+                          },
+                          {
+                            "id": 3,
+                            "name": "Suspended",
+                            "displayName": "На проверке"
+                          },
+                          {
+                            "id": 2,
+                            "name": "Blocked",
+                            "displayName": "Заблокирован"
                           }
                         ]
                         """,
@@ -197,7 +226,7 @@ public sealed class UpdateUserPageTests : BunitContext
                           "email": "admin@example.test",
                           "userName": "admin",
                           "isConfirmed": true,
-                          "status": "active",
+                          "status": "Active",
                           "statusDisplayName": "Active",
                           "claims": [],
                           "roleIds": ["{{IdentityCatalogResponses.RoleId:D}}"]

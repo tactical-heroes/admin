@@ -1,19 +1,21 @@
-using Riok.Mapperly.Abstractions;
-
 using TacticalHeroes.Admin.Api.Generated.Models;
-using TacticalHeroes.Admin.Api.Mapping;
-using TacticalHeroes.Admin.Modules.Identity.Entities.Users.Model;
 
 namespace TacticalHeroes.Admin.Modules.Identity.Entities.Users.Api;
 
-[Mapper]
-[UseStaticMapper(typeof(RequiredValueMapper))]
-internal static partial class UserStatusMapper
+internal static class UserStatusMapper
 {
-    [MapperIgnoreSource(nameof(UserStatusResponse.AdditionalData))]
-    [MapperIgnoreSource(nameof(UserStatusResponse.Id))]
-    public static partial UserStatus ToValue(UserStatusResponse response);
+    public static IReadOnlyList<SelectOption<UserStatus>> ToValues(IReadOnlyCollection<UserStatusResponse> response)
+    {
+        List<SelectOption<UserStatus>> statuses = [];
+        foreach (var item in response)
+        {
+            if (Enum.TryParse<UserStatus>(item.Name, ignoreCase: true, out var status) &&
+                string.Equals(Enum.GetName(status), item.Name, StringComparison.OrdinalIgnoreCase))
+            {
+                statuses.Add(new() { Id = status, Name = item.DisplayName ?? item.Name });
+            }
+        }
 
-    public static partial IReadOnlyList<UserStatus> ToValues(
-        IReadOnlyCollection<UserStatusResponse> response);
+        return statuses;
+    }
 }

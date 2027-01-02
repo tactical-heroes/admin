@@ -1,0 +1,148 @@
+@inherits MudPagedListComponentBase<FolderListItem, FolderListFilter, FolderListResult>
+@attribute [Route(FileManagerRoutes.Folders)]
+@attribute [Authorize(Policy = FileManagerAdminModule.ReadFolders)]
+@attribute [StreamRendering]
+
+@using TacticalHeroes.Admin.Api.Generated.Models
+@using TacticalHeroes.Admin.Modules.FileManager.Pages.FolderListPage.Model
+
+<PageTitle>Папки · @(Branding.GameName)</PageTitle>
+
+<PageHeader Title="Папки"
+            Subtitle="Управление папками для файлов">
+    <Actions>
+        @if (Page?.Actions.Contains(FileManagerAction.CreateFolder) == true)
+        {
+            <MudButton Href="@FileManagerRoutes.CreateFolder"
+                       Variant="Variant.Filled"
+                       Color="Color.Primary"
+                       StartIcon="@Icons.Material.Filled.Add">
+                Добавить папку
+            </MudButton>
+        }
+    </Actions>
+</PageHeader>
+
+<EntityList TItem="FolderListItem"
+            Items="Page?.Items"
+            Loading="IsLoading"
+            LoadError="@LoadError"
+            EmptyText="Папки не найдены"
+            RefreshLabel="Обновить список папок"
+            HasFilters="true"
+            HasActiveFilters="@(Search is not null || UserId.HasValue || (FileTypes is { Count: > 1 } && HasActiveFilter))"
+            OnApplyFilters="ApplySearch"
+            OnResetFilters="ResetFilter"
+            OnRefresh="LoadPageAsync"
+            PageNumber="CurrentPageNumber"
+            PageSize="CurrentPageSize"
+            TotalPages="TotalPages"
+            TotalCount="TotalCount"
+            OnPageNumberChanged="ChangePage"
+            OnPageSizeChanged="ChangePageSize"
+            Sorting="AppliedSorting"
+            OnSortingChanged="ChangeSorting">
+    <Filters>
+        @if (FileTypesError is { } error)
+        {
+            <MudAlert Severity="Severity.Warning">
+                @error
+                <MudButton OnClick="ReloadAsync" Disabled="IsLoading">Повторить</MudButton>
+            </MudAlert>
+        }
+        @if (FilterDraft is not null)
+        {
+            <MudGrid Spacing="2">
+                <MudItem xs="12" sm="6">
+                    <DebouncedTextFilter @bind-Value="FilterDraft.Search"
+                                         Label="Поиск по названию"
+                                         MinimumLength="3"
+                                         OnFilterChanged="ApplySearch"
+                                         HelperText="От 3 до 255 символов"
+                                         Disabled="IsLoading" />
+                </MudItem>
+                @if (FileTypes is { Count: > 1 })
+                {
+                    <MudItem xs="12" sm="6">
+                        <FileTypeSelect Items="FileTypes"
+                                           @bind-Value="FilterDraft.AllowedFileType"
+                                           Margin="Margin.Dense" Clearable="true" Disabled="IsLoading" />
+                    </MudItem>
+                }
+                @if (CanFilterOwner)
+                {
+                    <MudItem xs="12" sm="6">
+                        <MudTextField T="Guid?"
+                                      @bind-Value="FilterDraft.UserId"
+                                      Label="ID владельца"
+                                      Variant="Variant.Outlined"
+                                      Margin="Margin.Dense"
+                                      Clearable="true"
+                                      Disabled="IsLoading" />
+                    </MudItem>
+                }
+            </MudGrid>
+        }
+    </Filters>
+    <Columns>
+        <PropertyColumn T="FolderListItem" TProperty="string" Property="item => item.Name" Title="Название">
+            <CellTemplate>
+                <MudText Typo="Typo.body2" Class="entity-name">@context.Item.Name</MudText>
+            </CellTemplate>
+        </PropertyColumn>
+        <PropertyColumn T="FolderListItem" TProperty="string" Property="item => item.AllowedFileType" Title="Тип файлов">
+            <CellTemplate>
+                <MudText Typo="Typo.body2">@context.Item.AllowedFileTypeDisplayName</MudText>
+            </CellTemplate>
+        </PropertyColumn>
+        <PropertyColumn T="FolderListItem" TProperty="string" Property="item => item.ParentName" Title="Родительская папка">
+            <CellTemplate>
+                @if (context.Item.ParentId.HasValue && context.Item.ParentName is not null)
+                {
+                    <EntityLink Href="@FileManagerRoutes.Folder(context.Item.ParentId.Value)"
+                                Text="@context.Item.ParentName" />
+                }
+                else
+                {
+                    <MudText Typo="Typo.body2" Class="entity-description">—</MudText>
+                }
+            </CellTemplate>
+        </PropertyColumn>
+        <TemplateColumn T="FolderListItem" Title="Действия" Sortable="false" HeaderClass="actions-column" CellClass="actions-column">
+            <CellTemplate>
+                <EntityRowActions>
+                    @if (context.Item.Actions.Contains(FileManagerAction.Rename) ||
+                         context.Item.Actions.Contains(FileManagerAction.Move))
+                    {
+                        <MudIconButton Icon="@Icons.Material.Outlined.Edit"
+                                       Href="@FileManagerRoutes.Folder(context.Item.Id)"
+                                       Color="Color.Primary"
+                                       Size="Size.Small"
+                                       Disabled="IsLoading"
+                                       aria-label="Редактировать папку" />
+                    }
+                    else
+                    {
+                        <MudIconButton Icon="@Icons.Material.Outlined.Visibility"
+                                       Href="@FileManagerRoutes.Folder(context.Item.Id)"
+                                       Size="Size.Small"
+                                       Disabled="IsLoading"
+                                       aria-label="Открыть папку" />
+                    }
+                    @if (context.Item.Actions.Contains(FileManagerAction.Delete))
+                    {
+                        <EntityDeleteButton TKey="Guid"
+                                            EntityId="context.Item.Id"
+                                            EntityType="папку со всем содержимым"
+                                            EntityName="@context.Item.Name"
+                                            DeleteLabel="Удалить папку"
+                                            SuccessMessage="Папка отправлена на удаление"
+                                            DeleteAsync="DeleteFolderAsync"
+                                            OnDeleted="OnItemRemovedAsync"
+                                            Disabled="IsLoading" />
+                    }
+                </EntityRowActions>
+            </CellTemplate>
+        </TemplateColumn>
+    </Columns>
+</EntityList>

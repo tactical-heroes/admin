@@ -1,3 +1,5 @@
+using TacticalHeroes.Admin.Shared.Authorization;
+
 namespace TacticalHeroes.Admin.Shared.Navigation;
 
 public sealed record AdminNavigationGroup(
@@ -8,4 +10,5 @@ public sealed record AdminNavigationItem(
     string Label,
     string Href,
     string Icon,
-    string Permission);
+    IReadOnlyCollection<string> Permissions,
+    PermissionMatch PermissionMatch = PermissionMatch.All);

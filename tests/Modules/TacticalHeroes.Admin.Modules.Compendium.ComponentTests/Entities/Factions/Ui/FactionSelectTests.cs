@@ -37,8 +37,8 @@ public sealed class FactionSelectTests : HeroFormTestContext
         });
     }
 
-    [Fact(DisplayName = "Render should request matching options when text is entered")]
-    public async Task Render_Should_RequestMatchingOptions_When_TextIsEntered()
+    [Fact(DisplayName = "LoadOptionsAsync should request matching options when text is entered")]
+    public async Task LoadOptionsAsync_Should_RequestMatchingOptions_When_TextIsEntered()
     {
         var component = Render<FactionSelect>();
 

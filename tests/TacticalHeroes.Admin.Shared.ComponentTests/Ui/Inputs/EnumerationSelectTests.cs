@@ -14,33 +14,36 @@ public sealed class EnumerationSelectTests : BunitContext
     [Fact(DisplayName = "GetDisplayName should map names to display names when items are provided")]
     public void GetDisplayName_Should_MapNamesToDisplayNames_When_ItemsAreProvided()
     {
-        IEnumeration[] items =
+        SelectOption<TestEnumeration>[] items =
         [
-            new TestEnumeration("Active", "Активный"),
-            new TestEnumeration("Blocked", "Заблокирован"),
+            new() { Id = TestEnumeration.Active, Name = "Активный" },
+            new() { Id = TestEnumeration.Blocked, Name = "Заблокирован" },
         ];
 
-        var component = Render<EnumerationSelect>(parameters => parameters
+        var component = Render<EnumerationSelect<TestEnumeration>>(parameters => parameters
             .Add(select => select.Items, items)
-            .Add(select => select.Value, "Blocked")
+            .Add(select => select.Value, TestEnumeration.Blocked)
             .Add(select => select.ValueChanged, _ => { })
             .Add(select => select.Label, "Статус"));
 
-        MudSelect<string> select = component.FindComponent<MudSelect<string>>().Instance;
-        Func<string?, string?> toString = select.ToStringFunc
+        MudSelect<TestEnumeration?> select = component.FindComponent<MudSelect<TestEnumeration?>>().Instance;
+        Func<TestEnumeration?, string?> toString = select.ToStringFunc
             ?? throw new InvalidOperationException("The display name formatter is not configured.");
 
-        toString("Blocked").ShouldBe("Заблокирован");
-        toString("Unknown").ShouldBe("Unknown");
+        toString(TestEnumeration.Blocked).ShouldBe("Заблокирован");
+        toString(TestEnumeration.Unknown).ShouldBe("Unknown");
         component.Find("input").GetAttribute("value").ShouldBe("Заблокирован");
-        component.Render(parameters => parameters.Add(select => select.Value, "Active"));
+        component.Render(parameters => parameters.Add(select => select.Value, TestEnumeration.Active));
         component.Find("input").GetAttribute("value").ShouldBe("Активный");
-        component.FindComponents<MudSelectItem<string>>()
+        component.FindComponents<MudSelectItem<TestEnumeration?>>()
             .Select(item => item.Instance.Value)
-            .ShouldBe(["Active", "Blocked"]);
+            .ShouldBe([TestEnumeration.Active, TestEnumeration.Blocked]);
     }
 
-    private sealed record TestEnumeration(
-        string Name,
-        string DisplayName) : IEnumeration;
+    private enum TestEnumeration
+    {
+        Active,
+        Blocked,
+        Unknown,
+    }
 }

@@ -1,8 +1,8 @@
 namespace TacticalHeroes.Admin.Shared.Model;
 
 public interface IEnumerationProvider<TEnumeration>
-    where TEnumeration : class, IEnumeration
+    where TEnumeration : struct, Enum
 {
-    Task<Result<IReadOnlyList<TEnumeration>>> GetAllAsync(
+    Task<Result<IReadOnlyList<SelectOption<TEnumeration>>>> GetAllAsync(
         CancellationToken cancellationToken);
 }
