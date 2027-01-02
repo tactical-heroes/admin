@@ -8,11 +8,13 @@ public sealed class FolderListItem
 
     public string Name { get; set; } = string.Empty;
 
-    public FileType? AllowedFileType { get; set; }
+    public string? AllowedFileType { get; set; }
 
     public string AllowedFileTypeDisplayName { get; set; } = string.Empty;
 
     public Guid? ParentId { get; set; }
 
     public string? ParentName { get; set; }
+
+    public List<FileManagerAction?> Actions { get; set; } = [];
 }

@@ -22,7 +22,7 @@ public abstract class MudFormComponentBase<TModel, TValidator>(
 
     protected FormErrorState<TModel> Errors { get; } = new();
 
-    protected bool IsSaving => IsSubmitting;
+    protected virtual bool IsSaving => IsSubmitting;
 
     protected Task SubmitAsync(
         Func<CancellationToken, Task<Result<Guid>>> saveAsync)

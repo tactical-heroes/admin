@@ -1,6 +1,5 @@
 using MudBlazor;
 
-using TacticalHeroes.Admin.Api.Generated.Models;
 using TacticalHeroes.Admin.Modules.FileManager.Entities.Owners.Ui;
 
 using CreateFolder = TacticalHeroes.Admin.Modules.FileManager.Pages.CreateFolderPage.Ui.CreateFolderPage;
@@ -9,45 +8,34 @@ namespace TacticalHeroes.Admin.Modules.FileManager.ComponentTests.Pages.CreateFo
 
 public sealed class CreateFolderPageTests : FolderTestContext
 {
-    [Fact(DisplayName = "ChangeType should use the current owner when switching to personal files")]
-    public async Task ChangeType_Should_UseCurrentOwner_When_SwitchingToPersonalFiles()
+    [Fact(DisplayName = "OnInitializedAsync should display the first type from the API when no type is selected")]
+    public void OnInitializedAsync_Should_DisplayFirstTypeFromApi_When_NoTypeIsSelected()
     {
+        Handler.FileTypes = ["Archive", "Avatar"];
+
         var component = Render<CreateFolder>();
-        var select = component.FindComponent<MudSelect<FileType?>>().Instance;
-        await component.InvokeAsync(() => select.ValueChanged.InvokeAsync(FileType.Avatar));
 
-        await component.InvokeAsync(() => select.ValueChanged.InvokeAsync(FileType.Personal));
-
-        component.Instance.Model.UserId.ShouldBe(UserId);
-        Handler.Requests.ShouldBeEmpty();
+        component.WaitForAssertion(() =>
+        {
+            component.Instance.Model.AllowedFileType.ShouldBe("Archive");
+            component.Markup.ShouldContain("Archive storage");
+        });
     }
 
-    [Fact(DisplayName = "ChangeOwner should clear parent when selecting a different owner")]
-    public async Task ChangeOwner_Should_ClearParent_When_SelectingADifferentOwner()
+    [Fact(DisplayName = "ChangeParentAsync should inherit and lock the type and owner when selecting parent")]
+    public async Task ChangeParentAsync_Should_InheritAndLockTypeAndOwner_When_SelectingParent()
     {
+        Handler.FileTypes = ["Avatar", "Personal"];
         var component = Render<CreateFolder>();
         var parent = ParentPicker(component);
+
         await component.InvokeAsync(() => parent.ValueChanged.InvokeAsync(ParentId));
-        var owner = component.FindComponent<OwnerSelect>().Instance;
 
-        await component.InvokeAsync(() => owner.ValueChanged.InvokeAsync(OwnerId));
-
-        component.Instance.Model.ParentId.ShouldBeNull();
+        component.Instance.Model.ParentId.ShouldBe(ParentId);
+        component.Instance.Model.AllowedFileType.ShouldBe("Personal");
         component.Instance.Model.UserId.ShouldBe(OwnerId);
-    }
-
-    [Theory(DisplayName = "OnInitializedAsync should choose a permitted type when creation is scoped")]
-    [InlineData(Permissions.Avatars.Create, FileType.Avatar)]
-    [InlineData(Permissions.PersonalFiles.CreateOwn, FileType.Personal)]
-    public void OnInitializedAsync_Should_ChoosePermittedType_When_CreationIsScoped(string permission, FileType type)
-    {
-        Grant(permission);
-
-        var component = Render<CreateFolder>();
-
-        component.Instance.Model.AllowedFileType.ShouldBe(type);
-        component.Instance.Model.UserId.ShouldBe(type == FileType.Avatar ? null : UserId);
-        component.FindComponent<MudSelect<FileType?>>().Instance.Disabled.ShouldBeTrue();
+        component.FindComponent<MudSelect<string>>().Instance.Disabled.ShouldBeTrue();
+        component.FindComponent<OwnerSelect>().Instance.Disabled.ShouldBeTrue();
     }
 
     [Theory(DisplayName = "Submit should reject invalid names when folder name is invalid")]
@@ -80,20 +68,17 @@ public sealed class CreateFolderPageTests : FolderTestContext
 
         component.WaitForAssertion(() => Navigation.Uri.ShouldEndWith(FileManagerRoutes.Folder(FolderId)));
         Handler.WriteMethod.ShouldBe(HttpMethod.Post);
-        Handler.Requests.Single().AbsolutePath.ShouldBe("/api/v1/folders");
+        Handler.Requests[^1].AbsolutePath.ShouldBe("/api/v1/folders");
         Handler.Body.GetProperty("name").GetString().ShouldBe("Notes");
         Handler.Body.GetProperty("allowedFileType").GetString().ShouldBe("Personal");
-        Handler.Body.GetProperty("userId").GetGuid().ShouldBe(UserId);
+        Handler.Body.GetProperty("userId").GetGuid().ShouldBe(OwnerId);
         Handler.Body.GetProperty("parentId").GetGuid().ShouldBe(ParentId);
     }
 
-    [Theory(DisplayName = "Submit should omit owner and navigate to details when creating an avatar folder")]
-    [InlineData(Permissions.Avatars.Create, Permissions.Avatars.Read)]
-    [InlineData(Permissions.Avatars.Create, Permissions.PersonalFiles.ReadOwn)]
-    [InlineData(Permissions.Avatars.Create)]
-    public void Submit_Should_OmitOwnerAndNavigateToDetails_When_CreatingAnAvatarFolder(params string[] permissions)
+    [Fact(DisplayName = "Submit should omit owner and navigate to details when no owner is selected")]
+    public void Submit_Should_OmitOwnerAndNavigateToDetails_When_NoOwnerIsSelected()
     {
-        Grant(permissions);
+        Handler.FileTypes = ["Avatar"];
         var component = Render<CreateFolder>();
         component.Find("input").Change("Icons");
 

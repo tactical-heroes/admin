@@ -1,6 +1,5 @@
 using System.Web;
 
-using TacticalHeroes.Admin.Api.Generated.Models;
 using TacticalHeroes.Admin.Modules.FileManager.Entities.Folders.Ui;
 
 using UpdateFolder = TacticalHeroes.Admin.Modules.FileManager.Pages.UpdateFolderPage.Ui.UpdateFolderPage;
@@ -18,7 +17,7 @@ public sealed class FolderSelectTests : FolderTestContext
 
         parent.ToStringFunc!(ParentId).ShouldBe("Papers");
         parent.ToStringFunc(null).ShouldBeNullOrEmpty();
-        Handler.Requests.Single().AbsolutePath.ShouldBe("/api/v1/folders/" + FolderId);
+        Handler.Requests.Count(uri => uri.AbsolutePath == "/api/v1/folders/" + FolderId).ShouldBe(1);
     }
 
     [Fact(DisplayName = "SetValueAsync should update both fields when parent is selected")]
@@ -38,6 +37,7 @@ public sealed class FolderSelectTests : FolderTestContext
     [Fact(DisplayName = "SearchAsync should scope search and exclude self when loading parents")]
     public async Task SearchAsync_Should_ScopeSearchAndExcludeSelf_When_LoadingParents()
     {
+        Handler.DetailActions = ["Move"];
         var component = Render<UpdateFolder>(parameters => parameters.Add(page => page.Id, FolderId));
         var parent = ParentPicker(component);
 
@@ -49,14 +49,14 @@ public sealed class FolderSelectTests : FolderTestContext
         query["limit"].ShouldBe("20");
         query["search"].ShouldBe("Pap");
         query["userId"].ShouldBe(OwnerId.ToString());
-        query["allowedFileType"].ShouldBe("Personal");
+        query["AllowedFileTypes"].ShouldBe("Personal");
     }
 
     [Fact(DisplayName = "LoadOptionsAsync should use the latest filters when folder parameters change")]
     public async Task LoadOptionsAsync_Should_UseLatestFilters_When_FolderParametersChange()
     {
         var component = Render<FolderSelect>(parameters => parameters
-            .Add(select => select.AllowedFileType, FileType.Personal)
+            .Add(select => select.AllowedFileType, "Personal")
             .Add(select => select.UserId, OwnerId));
         var picker = ParentPicker(component);
         var cancellationToken = Xunit.TestContext.Current.CancellationToken;
@@ -64,14 +64,14 @@ public sealed class FolderSelectTests : FolderTestContext
 
         component.Render(parameters => parameters
             .Add(select => select.MaxItems, 7)
-            .Add(select => select.AllowedFileType, FileType.Avatar)
+            .Add(select => select.AllowedFileType, "Avatar")
             .Add(select => select.UserId, null));
         await picker.SearchFunc!("Pap", cancellationToken)!;
 
         Handler.Requests.Count.ShouldBe(2);
         var query = HttpUtility.ParseQueryString(Handler.Requests[^1].Query);
         query["limit"].ShouldBe("7");
-        query["allowedFileType"].ShouldBe("Avatar");
+        query["AllowedFileTypes"].ShouldBe("Avatar");
         query["userId"].ShouldBeNull();
     }
 
@@ -86,6 +86,6 @@ public sealed class FolderSelectTests : FolderTestContext
         var options = await parent.SearchFunc!(search, Xunit.TestContext.Current.CancellationToken)!;
 
         options!.ShouldBeEmpty();
-        Handler.Requests.Single().AbsolutePath.ShouldBe("/api/v1/folders/" + FolderId);
+        Handler.Requests.Count(uri => uri.AbsolutePath == "/api/v1/folders/" + FolderId).ShouldBe(1);
     }
 }

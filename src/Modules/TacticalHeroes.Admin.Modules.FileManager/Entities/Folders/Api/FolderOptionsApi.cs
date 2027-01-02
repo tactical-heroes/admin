@@ -10,7 +10,7 @@ public sealed class FolderOptionsApi(TacticalHeroesApiClient client)
     public async Task<Result<IReadOnlyList<FolderSelectOption>>> SearchAsync(
         string? search,
         int limit,
-        FileType? allowedFileType,
+        string? allowedFileType,
         Guid? userId,
         CancellationToken cancellationToken)
     {
@@ -19,12 +19,18 @@ public sealed class FolderOptionsApi(TacticalHeroesApiClient client)
                 {
                     request.QueryParameters.Search = search;
                     request.QueryParameters.Limit = limit;
-                    request.QueryParameters.AllowedFileType = allowedFileType;
+                    request.QueryParameters.AllowedFileTypes = allowedFileType is { } type ? [type] : [];
                     request.QueryParameters.UserId = userId;
                 },
                 cancellationToken)
             .ToApiResultAsync(cancellationToken);
 
         return result.Map(FolderOptionsMapper.ToOptions);
+    }
+
+    public Task<Result<GetFolderDetailsResponse>> GetFolderAsync(Guid id, CancellationToken cancellationToken)
+    {
+        return client.Api.V1.Folders[id].GetAsync(cancellationToken: cancellationToken)
+            .ToApiResultAsync(cancellationToken);
     }
 }

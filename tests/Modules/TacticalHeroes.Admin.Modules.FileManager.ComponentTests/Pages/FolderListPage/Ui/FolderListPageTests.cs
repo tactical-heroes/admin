@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using System.Web;
 
 using Microsoft.AspNetCore.Components.Web;
@@ -22,43 +21,59 @@ public sealed class FolderListPageTests : FolderTestContext
             .ShouldContain(cell => cell.TextContent.Trim() == "Personal storage"));
     }
 
-    [Theory(DisplayName = "OnInitializedAsync should limit types when read permission is scoped")]
-    [InlineData(Permissions.Avatars.Read, "Avatar")]
-    [InlineData(Permissions.PersonalFiles.ReadOwn, "Personal")]
-    [InlineData(Permissions.PersonalFiles.ReadAll, "Personal")]
-    public void OnInitializedAsync_Should_LimitTypes_When_ReadPermissionIsScoped(string permission, string type)
+    [Theory(DisplayName = "OnInitializedAsync should select the only readable type when catalog has one item")]
+    [InlineData("Avatar")]
+    [InlineData("Personal")]
+    [InlineData("Archive")]
+    public void OnInitializedAsync_Should_SelectOnlyReadableType_When_CatalogHasOneItem(string type)
     {
-        Grant(permission);
+        Handler.FileTypes = [type];
 
         var component = Render<FolderList>();
 
         component.WaitForAssertion(() => component.Markup.ShouldContain("Letters"));
-        HttpUtility.ParseQueryString(Handler.Requests.Single().Query)["allowedFileType"].ShouldBe(type);
-        component.FindAll("a[href='/folders/new']").ShouldBeEmpty();
-        component.FindAll("[aria-label='Удалить папку']").ShouldBeEmpty();
+        HttpUtility.ParseQueryString(Handler.Requests.Last().Query)["AllowedFileTypes"].ShouldBe(type);
     }
 
-    [Theory(DisplayName = "Render should check the current user when creation is scoped")]
-    [InlineData(Permissions.Avatars.Create, false, true)]
-    [InlineData(Permissions.PersonalFiles.CreateAll, false, true)]
-    [InlineData(Permissions.PersonalFiles.CreateOwn, false, false)]
-    [InlineData(Permissions.PersonalFiles.CreateOwn, true, true)]
-    public void Render_Should_CheckCurrentUser_When_CreationIsScoped(string permission, bool hasUserId, bool visible)
+    [Theory(DisplayName = "Render should show creation when page includes create action")]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Render_Should_ShowCreation_When_PageIncludesCreateAction(bool canCreate)
     {
-        if (hasUserId)
-        {
-            Grant(Permissions.PersonalFiles.ReadOwn, permission);
-        }
-        else
-        {
-            Authorization.SetClaims(
-                new Claim("permission", Permissions.PersonalFiles.ReadOwn), new Claim("permission", permission));
-        }
+        Handler.PageActions = canCreate ? ["CreateFolder"] : [];
 
         var component = Render<FolderList>();
 
         component.WaitForAssertion(() => component.Markup.ShouldContain("Letters"));
-        component.FindAll("a[href='/folders/new']").Count.ShouldBe(visible ? 1 : 0);
+        component.FindAll("a[href='/folders/new']").Count.ShouldBe(canCreate ? 1 : 0);
+    }
+
+    [Fact(DisplayName = "LoadFileTypesAsync should expose the error when catalog fails")]
+    public void LoadFileTypesAsync_Should_ExposeError_When_CatalogFails()
+    {
+        Handler.FailFileTypes = true;
+
+        var component = Render<FolderList>();
+
+        component.WaitForAssertion(() => component.Instance.FileTypesError.ShouldNotBeNullOrWhiteSpace());
+    }
+
+    [Fact(DisplayName = "ReloadAsync should apply the type filter when catalog recovers")]
+    public void ReloadAsync_Should_ApplyTypeFilter_When_CatalogRecovers()
+    {
+        Handler.FailFileTypes = true;
+        Handler.FileTypes = ["Archive"];
+        var component = Render<FolderList>();
+        var retry = component.WaitForElement(".mud-alert button");
+
+        Handler.FailFileTypes = false;
+        retry.Click();
+
+        component.WaitForAssertion(() =>
+        {
+            component.Instance.FileTypesError.ShouldBeNull();
+            HttpUtility.ParseQueryString(Handler.Requests.Last().Query)["AllowedFileTypes"].ShouldBe("Archive");
+        });
     }
 
     [Fact(DisplayName = "Render should restore filters and link parents when opened from url")]
@@ -69,29 +84,29 @@ public sealed class FolderListPageTests : FolderTestContext
         var component = Render<FolderList>();
 
         component.WaitForAssertion(() => component.Markup.ShouldContain("Letters"));
-        Handler.Requests.Single().AbsolutePath.ShouldBe("/api/v1/folders");
-        var query = HttpUtility.ParseQueryString(Handler.Requests.Single().Query);
+        Handler.Requests.Last().AbsolutePath.ShouldBe("/api/v1/folders");
+        var query = HttpUtility.ParseQueryString(Handler.Requests.Last().Query);
         query["pageNumber"].ShouldBe("2");
         query["pageSize"].ShouldBe("25");
         query["fields"].ShouldBe("Name:desc");
         query["search"].ShouldBe("Let");
-        query["allowedFileType"].ShouldBe("Personal");
+        query["AllowedFileTypes"].ShouldBe("Personal");
         query["userId"].ShouldBe(UserId.ToString());
         component.Find("a.entity-link").GetAttribute("href").ShouldBe(FileManagerRoutes.Folder(ParentId));
         component.Find("a[href='/folders/new']").ShouldNotBeNull();
     }
 
-    [Fact(DisplayName = "Render should omit the owner when opening an avatar filter link")]
-    public void Render_Should_OmitOwner_When_OpeningAnAvatarFilterLink()
+    [Fact(DisplayName = "Render should send the owner when opening type filter link")]
+    public void Render_Should_SendOwner_When_OpeningTypeFilterLink()
     {
         Navigation.NavigateTo($"/folders?allowedFileType=avatar&userId={OwnerId}");
 
         var component = Render<FolderList>();
 
         component.WaitForAssertion(() => component.Markup.ShouldContain("Letters"));
-        var query = HttpUtility.ParseQueryString(Handler.Requests.Single().Query);
-        query["allowedFileType"].ShouldBe("Avatar");
-        query["userId"].ShouldBeNull();
+        var query = HttpUtility.ParseQueryString(Handler.Requests.Last().Query);
+        query["AllowedFileTypes"].ShouldBe("Avatar");
+        query["userId"].ShouldBe(OwnerId.ToString());
     }
 
     [Fact(DisplayName = "Render should use the owner identifier when filtering another user")]
@@ -103,7 +118,7 @@ public sealed class FolderListPageTests : FolderTestContext
 
         component.WaitForAssertion(() => component.Markup.ShouldContain("Letters"));
         component.FindComponent<MudTextField<Guid?>>().Find("input").GetAttribute("value").ShouldBe(OwnerId.ToString());
-        var request = Handler.Requests.Single();
+        var request = Handler.Requests.Last();
         request.AbsolutePath.ShouldBe("/api/v1/folders");
         HttpUtility.ParseQueryString(request.Query)["userId"].ShouldBe(OwnerId.ToString());
     }
@@ -121,17 +136,15 @@ public sealed class FolderListPageTests : FolderTestContext
         Navigation.Uri.ShouldEndWith("/folders?search=Let");
     }
 
-    [Fact(DisplayName = "Render should limit own deletion when all folders are readable")]
-    public void Render_Should_LimitOwnDeletion_When_AllFoldersAreReadable()
+    [Fact(DisplayName = "Render should omit delete when row lacks delete action")]
+    public void Render_Should_OmitDelete_When_RowLacksDeleteAction()
     {
-        Grant(Permissions.PersonalFiles.ReadAll, Permissions.PersonalFiles.DeleteOwn);
+        Handler.RowActions = ["Rename", "Move"];
+
         var component = Render<FolderList>();
+
         component.WaitForAssertion(() => component.Markup.ShouldContain("Letters"));
         component.FindAll("[aria-label='Удалить папку']").ShouldBeEmpty();
-
-        Navigation.NavigateTo($"/folders?userId={UserId}");
-
-        component.WaitForAssertion(() => component.FindAll("[aria-label='Удалить папку']").Count.ShouldBe(2));
     }
 
     [Fact(DisplayName = "DeleteFolderAsync should warn and refresh when deletion is confirmed")]
@@ -149,7 +162,7 @@ public sealed class FolderListPageTests : FolderTestContext
 
         component.WaitForAssertion(() => component.Markup.ShouldContain("Папки не найдены"));
         Handler.WriteMethod.ShouldBe(HttpMethod.Delete);
-        Handler.Requests[1].AbsolutePath.ShouldBe("/api/v1/folders/" + FolderId);
-        Handler.Requests.Count.ShouldBe(3);
+        Handler.Requests[2].AbsolutePath.ShouldBe("/api/v1/folders/" + FolderId);
+        Handler.Requests.Count.ShouldBe(4);
     }
 }

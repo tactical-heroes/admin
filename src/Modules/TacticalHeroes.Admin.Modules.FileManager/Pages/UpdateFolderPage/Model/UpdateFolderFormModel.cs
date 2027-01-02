@@ -6,7 +6,7 @@ public sealed class UpdateFolderFormModel
 {
     public string Name { get; set; } = string.Empty;
 
-    public FileType? AllowedFileType { get; set; }
+    public string? AllowedFileType { get; set; }
 
     public Guid? UserId { get; set; }
 
@@ -14,28 +14,18 @@ public sealed class UpdateFolderFormModel
 
     public string? ParentName { get; set; }
 
-    public void ChangeType(FileType? type, Guid? currentUserId)
+    public string? OriginalAllowedFileType { get; set; }
+
+    public Guid? OriginalUserId { get; set; }
+
+    public List<FileManagerAction?> Actions { get; set; } = [];
+
+    public void ChangeType(string? type)
     {
         if (AllowedFileType != type)
         {
             AllowedFileType = type;
-            UserId = type == FileType.Personal ? currentUserId : null;
-            ClearParent();
+            UserId = type == OriginalAllowedFileType ? OriginalUserId : null;
         }
-    }
-
-    public void ChangeOwner(Guid? userId)
-    {
-        if (UserId != userId)
-        {
-            UserId = userId;
-            ClearParent();
-        }
-    }
-
-    private void ClearParent()
-    {
-        ParentId = null;
-        ParentName = null;
     }
 }

@@ -3,18 +3,20 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
 
-using TacticalHeroes.Admin.Api.Generated.Models;
+using TacticalHeroes.Admin.Modules.FileManager.Entities.FileTypes.Api;
 using TacticalHeroes.Admin.Modules.FileManager.Pages.FolderListPage.Api;
 using TacticalHeroes.Admin.Modules.FileManager.Pages.FolderListPage.Model;
 using TacticalHeroes.Admin.Shared.Authorization;
+using TacticalHeroes.Admin.Shared.Errors;
 
 namespace TacticalHeroes.Admin.Modules.FileManager.Pages.FolderListPage.Ui;
 
 public partial class FolderListPage(
     FolderListApi folderListApi,
+    FileTypesApi fileTypesApi,
     AuthenticationStateProvider authentication,
     NavigationManager navigation)
-    : MudPagedListComponentBase<FolderListItem, FolderListFilter>(
+    : MudPagedListComponentBase<FolderListItem, FolderListFilter, FolderListResult>(
         folderListApi.GetPageAsync,
         FileManagerRoutes.Folders,
         navigation)
@@ -28,38 +30,52 @@ public partial class FolderListPage(
     [SupplyParameterFromQuery]
     public Guid? UserId { get; set; }
 
+    [PersistentState(AllowUpdates = true)]
+    public List<SelectOption<string>>? FileTypes { get; set; }
+
+    [PersistentState(AllowUpdates = true)]
+    public string? FileTypesError { get; set; }
+
     private ClaimsPrincipal User { get; set; } = new();
 
-    private IReadOnlyList<string> CreatePermissions => User.CurrentUserId.HasValue
-        ? FileManagerAdminModule.CreatePermissions
-        : [Permissions.Avatars.Create, Permissions.PersonalFiles.CreateAll];
+    private bool CanFilterOwner => User.HasPermission(Permissions.PersonalFiles.ReadAll);
 
-    private bool MultipleTypes => User.HasPermission(Permissions.Avatars.Read) &&
-        (User.HasPermission(Permissions.PersonalFiles.ReadAll) || User.HasPermission(Permissions.PersonalFiles.ReadOwn));
-
-    private FileType? FilterType
-    {
-        get
-        {
-            if (MultipleTypes)
-            {
-                return AllowedFileType.TryParseSnakeCase(out FileType type) ? type : null;
-            }
-
-            return User.HasPermission(Permissions.Avatars.Read) ? FileType.Avatar : FileType.Personal;
-        }
-    }
+    private string? FilterType => FileTypes is [var onlyType]
+        ? onlyType.Id
+        : FileTypes?.FirstOrDefault(type => string.Equals(type.Id, AllowedFileType, StringComparison.OrdinalIgnoreCase))?.Id;
 
     protected override FolderListFilter AppliedFilter => new()
     {
         Search = Search?.Trim(),
         AllowedFileType = FilterType,
-        UserId = FilterType == FileType.Personal && User.HasPermission(Permissions.PersonalFiles.ReadAll) ? UserId : null,
+        UserId = CanFilterOwner ? UserId : null
     };
 
     protected override async Task OnInitializedAsync()
     {
         User = (await authentication.GetAuthenticationStateAsync()).User;
+        if (FileTypes is null && FileTypesError is null)
+        {
+            await LoadFileTypesAsync();
+        }
+    }
+
+    private async Task LoadFileTypesAsync()
+    {
+        var result = await fileTypesApi.GetAllAsync(LifetimeToken);
+        FileTypes = result.IsSuccess ? [.. result.Value] : null;
+        FileTypesError = result.IsFailure ? ApiErrorMessage.FromErrors(result.Errors) : null;
+    }
+
+    private async Task ReloadAsync()
+    {
+        if (FileTypes is null)
+        {
+            await LoadFileTypesAsync();
+            FilterDraft = AppliedFilter;
+        }
+
+        await LoadPageAsync();
     }
 
     private void ApplySearch()
@@ -71,11 +87,6 @@ public partial class FolderListPage(
         }
 
         FilterDraft.Search = text;
-        if (FilterDraft.AllowedFileType != FileType.Personal)
-        {
-            FilterDraft.UserId = null;
-        }
-
         ApplyFilter();
     }
 

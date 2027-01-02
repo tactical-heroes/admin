@@ -1,0 +1,26 @@
+@inherits CancelableComponentBase
+
+<LoadableContent Loading="IsLoading"
+                 LoadError="@LoadError"
+                 OnRetry="LoadAsync"
+                 LoadingHeight="56px">
+    <ChildContent>
+        <MudSelect T="string"
+                   Value="@Value"
+                   ValueChanged="ValueChanged"
+                   For="For"
+                   ToStringFunc="GetDisplayName"
+                   Label="Тип файлов"
+                   Variant="Variant.Outlined"
+                   Margin="Margin"
+                   Clearable="Clearable"
+                   Disabled="Disabled"
+                   Error="Error"
+                   ErrorText="@ErrorText">
+            @foreach (var item in Options)
+            {
+                <MudSelectItem T="string" Value="@item.Id">@item.Name</MudSelectItem>
+            }
+        </MudSelect>
+    </ChildContent>
+</LoadableContent>

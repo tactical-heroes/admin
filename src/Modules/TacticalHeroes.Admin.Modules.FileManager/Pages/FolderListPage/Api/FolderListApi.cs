@@ -6,7 +6,7 @@ namespace TacticalHeroes.Admin.Modules.FileManager.Pages.FolderListPage.Api;
 
 public sealed class FolderListApi(TacticalHeroesApiClient client)
 {
-    public async Task<Result<PaginationResult<FolderListItem>>> GetPageAsync(
+    public async Task<Result<FolderListResult>> GetPageAsync(
         int pageNumber,
         int pageSize,
         FolderListFilter filter,
@@ -20,7 +20,7 @@ public sealed class FolderListApi(TacticalHeroesApiClient client)
                     request.QueryParameters.PageSize = pageSize;
                     request.QueryParameters.Fields = sorting;
                     request.QueryParameters.Search = filter.Search;
-                    request.QueryParameters.AllowedFileType = filter.AllowedFileType;
+                    request.QueryParameters.AllowedFileTypes = filter.AllowedFileType is { } type ? [type] : [];
                     request.QueryParameters.UserId = filter.UserId;
                 },
                 cancellationToken)

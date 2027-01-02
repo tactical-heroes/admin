@@ -1,10 +1,9 @@
-@inherits MudPagedListComponentBase<FolderListItem, FolderListFilter>
+@inherits MudPagedListComponentBase<FolderListItem, FolderListFilter, FolderListResult>
 @attribute [Route(FileManagerRoutes.Folders)]
 @attribute [Authorize(Policy = FileManagerAdminModule.ReadFolders)]
 @attribute [StreamRendering]
 
 @using TacticalHeroes.Admin.Api.Generated.Models
-@using TacticalHeroes.Admin.Modules.FileManager.Entities.Folders.Model
 @using TacticalHeroes.Admin.Modules.FileManager.Pages.FolderListPage.Model
 
 <PageTitle>Папки · @(Branding.GameName)</PageTitle>
@@ -12,14 +11,15 @@
 <PageHeader Title="Папки"
             Subtitle="Управление папками для файлов">
     <Actions>
-        <PermissionView Permissions="CreatePermissions" Match="PermissionMatch.Any">
+        @if (Page?.Actions.Contains(FileManagerAction.CreateFolder) == true)
+        {
             <MudButton Href="@FileManagerRoutes.CreateFolder"
                        Variant="Variant.Filled"
                        Color="Color.Primary"
                        StartIcon="@Icons.Material.Filled.Add">
                 Добавить папку
             </MudButton>
-        </PermissionView>
+        }
     </Actions>
 </PageHeader>
 
@@ -30,7 +30,7 @@
             EmptyText="Папки не найдены"
             RefreshLabel="Обновить список папок"
             HasFilters="true"
-            HasActiveFilters="@(Search is not null || UserId.HasValue || (MultipleTypes && HasActiveFilter))"
+            HasActiveFilters="@(Search is not null || UserId.HasValue || (FileTypes is { Count: > 1 } && HasActiveFilter))"
             OnApplyFilters="ApplySearch"
             OnResetFilters="ResetFilter"
             OnRefresh="LoadPageAsync"
@@ -43,6 +43,13 @@
             Sorting="AppliedSorting"
             OnSortingChanged="ChangeSorting">
     <Filters>
+        @if (FileTypesError is { } error)
+        {
+            <MudAlert Severity="Severity.Warning">
+                @error
+                <MudButton OnClick="ReloadAsync" Disabled="IsLoading">Повторить</MudButton>
+            </MudAlert>
+        }
         @if (FilterDraft is not null)
         {
             <MudGrid Spacing="2">
@@ -54,17 +61,15 @@
                                          HelperText="От 3 до 255 символов"
                                          Disabled="IsLoading" />
                 </MudItem>
-                @if (MultipleTypes)
+                @if (FileTypes is { Count: > 1 })
                 {
                     <MudItem xs="12" sm="6">
-                        <MudSelect T="FileType?" Label="Тип файлов" @bind-Value="FilterDraft.AllowedFileType"
-                                   Margin="Margin.Dense" Variant="Variant.Outlined" Clearable="true" Disabled="IsLoading">
-                            <MudSelectItem T="FileType?" Value="@FileType.Personal">Личные файлы</MudSelectItem>
-                            <MudSelectItem T="FileType?" Value="@FileType.Avatar">Аватары</MudSelectItem>
-                        </MudSelect>
+                        <FileTypeSelect Items="FileTypes"
+                                           @bind-Value="FilterDraft.AllowedFileType"
+                                           Margin="Margin.Dense" Clearable="true" Disabled="IsLoading" />
                     </MudItem>
                 }
-                @if (User.HasPermission(Permissions.PersonalFiles.ReadAll) && FilterDraft.AllowedFileType == FileType.Personal)
+                @if (CanFilterOwner)
                 {
                     <MudItem xs="12" sm="6">
                         <MudTextField T="Guid?"
@@ -85,7 +90,7 @@
                 <MudText Typo="Typo.body2" Class="entity-name">@context.Item.Name</MudText>
             </CellTemplate>
         </PropertyColumn>
-        <PropertyColumn T="FolderListItem" TProperty="FileType?" Property="item => item.AllowedFileType" Title="Тип файлов">
+        <PropertyColumn T="FolderListItem" TProperty="string" Property="item => item.AllowedFileType" Title="Тип файлов">
             <CellTemplate>
                 <MudText Typo="Typo.body2">@context.Item.AllowedFileTypeDisplayName</MudText>
             </CellTemplate>
@@ -106,13 +111,25 @@
         <TemplateColumn T="FolderListItem" Title="Действия" Sortable="false" HeaderClass="actions-column" CellClass="actions-column">
             <CellTemplate>
                 <EntityRowActions>
-                    <MudIconButton Icon="@Icons.Material.Outlined.Edit"
-                                   Href="@FileManagerRoutes.Folder(context.Item.Id)"
-                                   Color="Color.Primary"
-                                   Size="Size.Small"
-                                   Disabled="IsLoading"
-                                   aria-label="Редактировать папку" />
-                    @if (User.CanDeleteFolder(context.Item.AllowedFileType, LoadedFilter?.UserId))
+                    @if (context.Item.Actions.Contains(FileManagerAction.Rename) ||
+                         context.Item.Actions.Contains(FileManagerAction.Move))
+                    {
+                        <MudIconButton Icon="@Icons.Material.Outlined.Edit"
+                                       Href="@FileManagerRoutes.Folder(context.Item.Id)"
+                                       Color="Color.Primary"
+                                       Size="Size.Small"
+                                       Disabled="IsLoading"
+                                       aria-label="Редактировать папку" />
+                    }
+                    else
+                    {
+                        <MudIconButton Icon="@Icons.Material.Outlined.Visibility"
+                                       Href="@FileManagerRoutes.Folder(context.Item.Id)"
+                                       Size="Size.Small"
+                                       Disabled="IsLoading"
+                                       aria-label="Открыть папку" />
+                    }
+                    @if (context.Item.Actions.Contains(FileManagerAction.Delete))
                     {
                         <EntityDeleteButton TKey="Guid"
                                             EntityId="context.Item.Id"

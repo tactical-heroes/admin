@@ -1,6 +1,5 @@
 using MudBlazor;
 
-using TacticalHeroes.Admin.Api.Generated.Models;
 using TacticalHeroes.Admin.Modules.FileManager.Entities.Owners.Ui;
 
 using UpdateFolder = TacticalHeroes.Admin.Modules.FileManager.Pages.UpdateFolderPage.Ui.UpdateFolderPage;
@@ -9,59 +8,60 @@ namespace TacticalHeroes.Admin.Modules.FileManager.ComponentTests.Pages.UpdateFo
 
 public sealed class UpdateFolderPageTests : FolderTestContext
 {
-    [Fact(DisplayName = "ChangeType should clear owner and parent when switching to avatars")]
-    public async Task ChangeType_Should_ClearOwnerAndParent_When_SwitchingToAvatars()
+    [Fact(DisplayName = "Render should lock type and owner when folder has parent")]
+    public void Render_Should_LockTypeAndOwner_When_FolderHasParent()
     {
         var component = Render<UpdateFolder>(parameters => parameters.Add(page => page.Id, FolderId));
-        var select = component.FindComponent<MudSelect<FileType?>>().Instance;
 
-        await component.InvokeAsync(() => select.ValueChanged.InvokeAsync(FileType.Avatar));
-
-        component.Instance.Model.UserId.ShouldBeNull();
-        component.Instance.Model.ParentId.ShouldBeNull();
-        component.Instance.Model.ParentName.ShouldBeNull();
-        component.FindComponents<OwnerSelect>().ShouldBeEmpty();
+        component.WaitForAssertion(() =>
+        {
+            component.FindComponent<MudSelect<string>>().Instance.Disabled.ShouldBeTrue();
+            component.FindComponent<OwnerSelect>().Instance.Disabled.ShouldBeTrue();
+        });
     }
 
-    [Fact(DisplayName = "ChangeOwner should preserve the parent when type and owner stay the same")]
-    public async Task ChangeOwner_Should_PreserveParent_When_TypeAndOwnerStayTheSame()
+    [Fact(DisplayName = "Render should enable only rename when api returns only rename")]
+    public void Render_Should_EnableOnlyRename_When_ApiReturnsOnlyRename()
     {
+        Handler.DetailActions = ["Rename"];
+        Handler.HasParent = false;
+
         var component = Render<UpdateFolder>(parameters => parameters.Add(page => page.Id, FolderId));
-        var select = component.FindComponent<MudSelect<FileType?>>().Instance;
-        var owner = component.FindComponent<OwnerSelect>().Instance;
 
-        await component.InvokeAsync(() => select.ValueChanged.InvokeAsync(FileType.Personal));
-        await component.InvokeAsync(() => owner.ValueChanged.InvokeAsync(OwnerId));
-
-        component.Instance.Model.UserId.ShouldBe(OwnerId);
-        component.Instance.Model.ParentId.ShouldBe(ParentId);
-        component.Instance.Model.ParentName.ShouldBe("Papers");
+        component.WaitForAssertion(() =>
+        {
+            component.Find("input").HasAttribute("disabled").ShouldBeFalse();
+            component.FindComponent<MudSelect<string>>().Instance.Disabled.ShouldBeTrue();
+            component.FindComponent<OwnerSelect>().Instance.Disabled.ShouldBeTrue();
+            ParentPicker(component).Disabled.ShouldBeTrue();
+        });
     }
 
-    [Fact(DisplayName = "ChangeOwner should clear parent when owner changes")]
-    public async Task ChangeOwner_Should_ClearParent_When_OwnerChanges()
+    [Fact(DisplayName = "OnInitializedAsync should prevent editing when api returns no edit actions")]
+    public void OnInitializedAsync_Should_PreventEditing_When_ApiReturnsNoEditActions()
     {
-        var component = Render<UpdateFolder>(parameters => parameters.Add(page => page.Id, FolderId));
-        var picker = component.FindComponent<OwnerSelect>().Instance;
-
-        await component.InvokeAsync(() => picker.ValueChanged.InvokeAsync(UserId));
-
-        component.Instance.Model.UserId.ShouldBe(UserId);
-        component.Instance.Model.ParentId.ShouldBeNull();
-        component.Instance.Model.ParentName.ShouldBeNull();
-    }
-
-    [Fact(DisplayName = "OnInitializedAsync should prevent editing when another user owns the folder")]
-    public void OnInitializedAsync_Should_PreventEditing_When_AnotherUserOwnsTheFolder()
-    {
-        Grant(Permissions.PersonalFiles.ReadAll, Permissions.PersonalFiles.UpdateOwn);
+        Handler.DetailActions = [];
 
         var component = Render<UpdateFolder>(parameters => parameters.Add(page => page.Id, FolderId));
 
         component.WaitForAssertion(() => component.Instance.Model.UserId.ShouldBe(OwnerId));
         component.Find("input").HasAttribute("disabled").ShouldBeTrue();
         component.FindAll(".submit-action").ShouldBeEmpty();
-        Handler.Requests.Count.ShouldBe(1);
+    }
+
+    [Fact(DisplayName = "ChangeParentAsync should adopt scope when parent has another type")]
+    public async Task ChangeParentAsync_Should_AdoptScope_When_ParentHasAnotherType()
+    {
+        Handler.ParentType = "Archive";
+        Handler.ParentOwner = null;
+        var component = Render<UpdateFolder>(parameters => parameters.Add(page => page.Id, FolderId));
+        var parent = ParentPicker(component);
+
+        await component.InvokeAsync(() => parent.ValueChanged.InvokeAsync(ParentId));
+
+        component.Instance.Model.AllowedFileType.ShouldBe("Archive");
+        component.Instance.Model.UserId.ShouldBeNull();
+        component.FindComponent<MudSelect<string>>().Instance.Disabled.ShouldBeTrue();
     }
 
     [Fact(DisplayName = "Submit should rename and remove parent when parent is cleared")]

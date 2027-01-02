@@ -1,6 +1,5 @@
 using Microsoft.AspNetCore.Components;
 
-using TacticalHeroes.Admin.Api.Generated.Models;
 using TacticalHeroes.Admin.Modules.FileManager.Entities.Folders.Api;
 using TacticalHeroes.Admin.Modules.FileManager.Entities.Folders.Model;
 using TacticalHeroes.Admin.Shared.Ui.Inputs;
@@ -14,8 +13,8 @@ public sealed class FolderSelect(FolderOptionsApi api)
         preloadSelection: false,
         maxLength: 255)
 {
-    [Parameter, EditorRequired]
-    public FileType? AllowedFileType { get; set; }
+    [Parameter]
+    public string? AllowedFileType { get; set; }
 
     [Parameter]
     public Guid? UserId { get; set; }

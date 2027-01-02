@@ -3,8 +3,6 @@
 @attribute [Authorize(Policy = FileManagerAdminModule.CreateFolders)]
 @attribute [StreamRendering]
 
-@using TacticalHeroes.Admin.Api.Generated.Models
-@using TacticalHeroes.Admin.Modules.FileManager.Entities.Folders.Model
 @using TacticalHeroes.Admin.Modules.FileManager.Entities.Folders.Ui
 @using TacticalHeroes.Admin.Modules.FileManager.Entities.Owners.Ui
 @using TacticalHeroes.Admin.Modules.FileManager.Pages.CreateFolderPage.Model
@@ -36,61 +34,52 @@
                               Disabled="IsSaving" />
             </MudItem>
             <MudItem xs="12" md="6">
-                <MudSelect T="FileType?"
-                           Value="@Model.AllowedFileType"
-                           ValueChanged="@(type => Model.ChangeType(type, User.CurrentUserId))"
-                           For="@(() => Model.AllowedFileType)"
-                           Label="Тип файлов"
-                           Variant="Variant.Outlined"
-                           Error="@Errors.HasError(nameof(CreateFolderFormModel.AllowedFileType))"
-                           ErrorText="@Errors.GetError(nameof(CreateFolderFormModel.AllowedFileType))"
-                           Disabled="@(IsSaving || !User.CanCreatePersonalFolders || !User.HasPermission(Permissions.Avatars.Create))">
-                    @if (User.CanCreatePersonalFolders || Model.AllowedFileType == FileType.Personal)
-                    {
-                        <MudSelectItem T="FileType?" Value="@FileType.Personal">Личные файлы</MudSelectItem>
-                    }
-                    @if (User.HasPermission(Permissions.Avatars.Create) || Model.AllowedFileType == FileType.Avatar)
-                    {
-                        <MudSelectItem T="FileType?" Value="@FileType.Avatar">Аватары</MudSelectItem>
-                    }
-                </MudSelect>
+                <FileTypeSelect Value="@Model.AllowedFileType"
+                                ValueChanged="Model.ChangeType"
+                                For="@(() => Model.AllowedFileType)"
+                                Error="@Errors.HasError(nameof(CreateFolderFormModel.AllowedFileType))"
+                                ErrorText="@Errors.GetError(nameof(CreateFolderFormModel.AllowedFileType))"
+                                Disabled="@(IsSaving || Model.ParentId.HasValue)"
+                                UseFirstAsDefault="true" />
             </MudItem>
-            @if (Model.AllowedFileType == FileType.Personal)
-            {
-                <MudItem xs="12" md="6">
-                    @if (User.HasPermission(Permissions.ReadUsers))
-                    {
-                        <OwnerSelect Value="Model.UserId"
-                                     ValueChanged="Model.ChangeOwner"
-                                     For="@(() => Model.UserId)"
-                                     CurrentUserId="User.CurrentUserId"
-                                     Error="@Errors.HasError(nameof(CreateFolderFormModel.UserId))"
-                                     ErrorText="@Errors.GetError(nameof(CreateFolderFormModel.UserId))"
-                                     Disabled="@(IsSaving || !User.HasPermission(Permissions.PersonalFiles.CreateAll))" />
-                    }
-                    else
-                    {
-                        <MudTextField T="Guid?" Label="ID владельца" Variant="Variant.Outlined"
-                                      Value="Model.UserId"
-                                      ValueChanged="Model.ChangeOwner"
-                                      For="@(() => Model.UserId)"
-                                      Error="@Errors.HasError(nameof(CreateFolderFormModel.UserId))"
-                                      ErrorText="@Errors.GetError(nameof(CreateFolderFormModel.UserId))"
-                                      Disabled="@(IsSaving || !User.HasPermission(Permissions.PersonalFiles.CreateAll))" />
-                    }
-                </MudItem>
-            }
             <MudItem xs="12" md="6">
-                <FolderSelect @key="(Model, Model.AllowedFileType, Model.UserId)"
-                              @bind-Value="Model.ParentId"
-                              @bind-SelectedName="Model.ParentName"
+                @if (User.HasPermission(Permissions.ReadUsers))
+                {
+                    <OwnerSelect Value="Model.UserId"
+                                 ValueChanged="@((Guid? owner) => Model.UserId = owner)"
+                                 For="@(() => Model.UserId)"
+                                 CurrentUserId="User.CurrentUserId"
+                                 Error="@Errors.HasError(nameof(CreateFolderFormModel.UserId))"
+                                 ErrorText="@Errors.GetError(nameof(CreateFolderFormModel.UserId))"
+                                 Disabled="@(IsSaving || Model.ParentId.HasValue)" />
+                }
+                else
+                {
+                    <MudTextField T="Guid?" Label="ID владельца" Variant="Variant.Outlined"
+                                  Value="Model.UserId"
+                                  ValueChanged="@((Guid? owner) => Model.UserId = owner)"
+                                  For="@(() => Model.UserId)"
+                                  Error="@Errors.HasError(nameof(CreateFolderFormModel.UserId))"
+                                  ErrorText="@Errors.GetError(nameof(CreateFolderFormModel.UserId))"
+                                  Disabled="@(IsSaving || Model.ParentId.HasValue)" />
+                    @if (User.CurrentUserId.HasValue)
+                    {
+                        <MudButton OnClick="@(() => Model.UserId = User.CurrentUserId)"
+                                   Disabled="@(IsSaving || Model.ParentId.HasValue)">
+                            Указать себя
+                        </MudButton>
+                    }
+                }
+            </MudItem>
+            <MudItem xs="12" md="6">
+                <FolderSelect @key="Model"
+                              Value="Model.ParentId"
+                              ValueChanged="ChangeParentAsync"
+                              SelectedName="@Model.ParentName"
                               For="@(() => Model.ParentId)"
-                              AllowedFileType="@Model.AllowedFileType"
-                              UserId="Model.UserId"
-                              Error="@Errors.HasError(nameof(CreateFolderFormModel.ParentId))"
-                              ErrorText="@Errors.GetError(nameof(CreateFolderFormModel.ParentId))"
-                              Disabled="@(IsSaving || !User.CanReadFolder(Model.AllowedFileType, Model.UserId) ||
-                                  (Model.AllowedFileType == FileType.Personal && !Model.UserId.HasValue))" />
+                              Error="@(ParentError is not null || Errors.HasError(nameof(CreateFolderFormModel.ParentId)))"
+                              ErrorText="@(ParentError ?? Errors.GetError(nameof(CreateFolderFormModel.ParentId)))"
+                              Disabled="@(IsSaving)" />
             </MudItem>
         </MudGrid>
     </EditSection>

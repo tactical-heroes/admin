@@ -20,7 +20,7 @@ public sealed class OwnerSelectTests : FolderTestContext
         var owner = component.FindComponent<OwnerSelect>();
 
         owner.Find("input").GetAttribute("value").ShouldBe(OwnerId.ToString());
-        Handler.Requests.Single().AbsolutePath.ShouldBe("/api/v1/folders/" + FolderId);
+        Handler.Requests.ShouldNotContain(request => request.AbsolutePath == "/api/v1/users/select-options");
     }
 
     [Fact(DisplayName = "SearchAsync should request users when the dropdown opens")]
@@ -29,20 +29,21 @@ public sealed class OwnerSelectTests : FolderTestContext
         var component = Render<UpdateFolder>(parameters => parameters.Add(page => page.Id, FolderId));
         var owner = component.FindComponent<OwnerSelect>();
         var picker = owner.FindComponent<MudAutocomplete<Guid?>>().Instance;
-        Handler.Requests.Count.ShouldBe(1);
+        Handler.Requests.ShouldNotContain(request => request.AbsolutePath == "/api/v1/users/select-options");
 
         await component.InvokeAsync(picker.OpenMenuAsync);
 
         Popovers.WaitForAssertion(() => Popovers.FindAll(".mud-list-item")
             .Select(item => item.TextContent.Trim()).ShouldBe(["Я", "north-reader"]));
         Handler.Requests.Select(request => request.AbsolutePath)
-            .ShouldBe(["/api/v1/folders/" + FolderId, "/api/v1/users/select-options"]);
+            .ShouldContain("/api/v1/users/select-options");
         owner.Find("input").GetAttribute("value").ShouldBe(OwnerId.ToString());
     }
 
     [Fact(DisplayName = "GetName should keep the ID in the field when a user is selected by name")]
     public async Task GetName_Should_KeepIdInField_When_AUserIsSelectedByName()
     {
+        Handler.HasParent = false;
         var component = Render<UpdateFolder>(parameters => parameters.Add(page => page.Id, FolderId));
         var owner = component.FindComponent<OwnerSelect>();
         var picker = owner.FindComponent<MudAutocomplete<Guid?>>().Instance;
@@ -57,13 +58,13 @@ public sealed class OwnerSelectTests : FolderTestContext
         owner.Find("input").GetAttribute("value").ShouldBe(UserId.ToString());
     }
 
-    [Fact(DisplayName = "SetValueAsync should clear owner and parent when owner selection is cleared")]
-    public async Task SetValueAsync_Should_ClearOwnerAndParent_When_OwnerSelectionIsCleared()
+    [Fact(DisplayName = "SetValueAsync should clear owner when owner selection is cleared")]
+    public async Task SetValueAsync_Should_ClearOwner_When_OwnerSelectionIsCleared()
     {
+        Handler.HasParent = false;
         var component = Render<UpdateFolder>(parameters => parameters.Add(page => page.Id, FolderId));
         var picker = component.FindComponent<OwnerSelect>().FindComponent<MudAutocomplete<Guid?>>().Instance;
         component.Instance.Model.UserId.ShouldBe(OwnerId);
-        component.Instance.Model.ParentId.ShouldBe(ParentId);
 
         await component.InvokeAsync(picker.ClearAsync);
 
@@ -96,6 +97,6 @@ public sealed class OwnerSelectTests : FolderTestContext
         component.FindComponents<OwnerSelect>().ShouldBeEmpty();
         var owner = component.FindComponents<MudTextField<Guid?>>().Single(field => field.Instance.Label == "ID владельца");
         owner.Find("input").GetAttribute("value").ShouldBe(OwnerId.ToString());
-        Handler.Requests.Count.ShouldBe(1);
+        Handler.Requests.ShouldNotContain(request => request.AbsolutePath == "/api/v1/users/select-options");
     }
 }

@@ -11,13 +11,17 @@ namespace TacticalHeroes.Admin.Modules.FileManager.Pages.FolderListPage.Api;
 internal static partial class FolderListMapper
 {
     [MapperIgnoreSource(nameof(FolderListItemResponse.AdditionalData))]
+    [MapProperty(nameof(FolderListItemResponse.Actions), nameof(FolderListItem.Actions),
+        SuppressNullMismatchDiagnostic = true)]
     private static partial FolderListItem ToListItem(FolderListItemResponse response);
 
     [MapperRequiredMapping(RequiredMappingStrategy.Target)]
+    [MapNestedProperties(nameof(GetFoldersResponse.Page))]
     [MapProperty(
-        nameof(PaginationResultOfFolderListItemResponse.Items),
-        nameof(PaginationResult<FolderListItem>.Items),
+        [nameof(GetFoldersResponse.Page), nameof(PaginationResultOfFolderListItemResponse.Items)],
+        [nameof(FolderListResult.Items)],
         SuppressNullMismatchDiagnostic = true)]
-    public static partial PaginationResult<FolderListItem> ToPage(
-        PaginationResultOfFolderListItemResponse response);
+    [MapProperty(nameof(GetFoldersResponse.Actions), nameof(FolderListResult.Actions),
+        SuppressNullMismatchDiagnostic = true)]
+    public static partial FolderListResult ToPage(GetFoldersResponse response);
 }

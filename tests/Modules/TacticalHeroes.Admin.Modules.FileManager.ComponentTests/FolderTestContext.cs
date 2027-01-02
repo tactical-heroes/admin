@@ -60,9 +60,25 @@ public abstract class FolderTestContext : BunitContext
     {
         public List<Uri> Requests { get; } = [];
 
+        public string[] FileTypes { get; set; } = ["Personal", "Avatar"];
+
+        public string[] PageActions { get; set; } = ["CreateFolder"];
+
+        public string[] RowActions { get; set; } = ["Rename", "Move", "Delete"];
+
+        public string[] DetailActions { get; set; } = ["Rename", "Move", "ChangeType", "ChangeOwner", "Delete"];
+
         public bool Fail { get; set; }
 
         public bool Empty { get; set; }
+
+        public bool HasParent { get; set; } = true;
+
+        public bool FailFileTypes { get; set; }
+
+        public string ParentType { get; set; } = "Personal";
+
+        public Guid? ParentOwner { get; set; } = OwnerId;
 
         public HttpMethod? WriteMethod { get; private set; }
 
@@ -99,8 +115,9 @@ public abstract class FolderTestContext : BunitContext
                 name = "Letters",
                 allowedFileType = "Personal",
                 allowedFileTypeDisplayName = "Personal storage",
-                parentId = ParentId,
-                parentName = "Papers"
+                parentId = HasParent ? ParentId : (Guid?)null,
+                parentName = HasParent ? "Papers" : null,
+                actions = RowActions
             };
             if (uri.AbsolutePath == "/api/v1/folders/" + FolderId)
             {
@@ -112,8 +129,24 @@ public abstract class FolderTestContext : BunitContext
                     folder.allowedFileTypeDisplayName,
                     folder.parentId,
                     folder.parentName,
-                    userId = OwnerId
+                    userId = OwnerId,
+                    actions = DetailActions
                 });
+            }
+
+            if (uri.AbsolutePath == "/api/v1/folders/" + ParentId)
+            {
+                return Json(new { id = ParentId, name = "Papers", allowedFileType = ParentType, userId = ParentOwner });
+            }
+
+            if (uri.AbsolutePath == "/api/v1/files/types")
+            {
+                if (FailFileTypes)
+                {
+                    return Json(new { status = 400, detail = "Catalog unavailable." }, HttpStatusCode.BadRequest);
+                }
+
+                return Json(FileTypes.Select((type, index) => new { id = index + 1, name = type, displayName = type + " storage" }));
             }
 
             if (uri.AbsolutePath == "/api/v1/users/select-options")
@@ -129,11 +162,18 @@ public abstract class FolderTestContext : BunitContext
             uri.AbsolutePath.ShouldBe("/api/v1/folders");
             return Empty
                 ? Page([])
-                : Page([folder, new { id = ParentId, name = "Papers", folder.allowedFileType, folder.allowedFileTypeDisplayName }]);
+                : Page([folder, new
+                {
+                    id = ParentId,
+                    name = "Papers",
+                    folder.allowedFileType,
+                    folder.allowedFileTypeDisplayName,
+                    actions = RowActions
+                }]);
         }
 
-        private static HttpResponseMessage Page(object[] items) =>
-            Json(new { items, pageNumber = 1, pageSize = 10, totalCount = items.Length, totalPages = 1 });
+        private HttpResponseMessage Page(object[] items) =>
+            Json(new { page = new { items, pageNumber = 1, pageSize = 10, totalCount = items.Length, totalPages = 1 }, actions = PageActions });
 
         private static HttpResponseMessage Json(object value, HttpStatusCode status = HttpStatusCode.OK) =>
             new(status) { Content = JsonContent.Create(value) };
